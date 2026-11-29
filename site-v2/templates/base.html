@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>{% block title %}{{ site_name }}{% endblock %}</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+{% block meta %}{% if noindex %}<meta name="robots" content="noindex, follow">{% endif %}{% endblock %}
+<link rel="stylesheet" href="/theme/site.css">
+{# Акцент бренда — из данных тенанта; производные оттенки считает site.css #}
+{% if config and config.TENANT and config.TENANT['accent'] %}
+<style>:root{--accent:{{ config.TENANT['accent'] }}}</style>
+<meta name="theme-color" content="{{ config.TENANT['accent'] }}">
+{% endif %}
+{% block styles %}{% endblock %}
+{% block head %}{% endblock %}
+<link rel="stylesheet" href="/theme/pages.css">
+<link rel="stylesheet" href="/theme/forms.css">
+</head>
+{% set is_staff = user and user.role in ('manager','admin') %}
+{% set path = request.url.path if request is defined and request else '' %}
+<body{% if is_staff %} class="is-staff"{% endif %}>
+<a class="skip" href="#main">К содержанию</a>
+
+<header class="hdr">
+<div class="hdr__in wrap">
+<a class="brand" href="/" aria-label="{{ site_name }} — на главную">
+<svg class="brand__mark" viewBox="0 0 32 32" width="34" height="34" aria-hidden="true" focusable="false">
+<rect width="32" height="32" rx="9" fill="currentColor"/>
+<circle cx="21.5" cy="11" r="3.4" fill="#fff"/>
+<path d="M6 21.5c3.2-3 6.3-3 9.5 0s6.5 3 10.5 0" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
+</svg>
+<span class="brand__text">
+<span class="brand__name">изи</span>
+<span class="brand__sub">система подбора туров</span>
+</span>
+</a>
+
+<nav class="nav" aria-label="Разделы сайта">
+<a class="nav__link" href="/search"{% if path == '/search' %} aria-current="page"{% endif %}>Поиск</a>
+{% for m in modules %}{% if m.nav_url %}
+<a class="nav__link" href="{{ m.nav_url }}"{% if path == m.nav_url %} aria-current="page"{% endif %}>{{ m.title }}</a>
+{% endif %}{% endfor %}
+</nav>
+
+<div class="hdr__side">
+{% if user %}
+<span class="hdr__user">{{ user.username }}</span>
+<a class="btn btn--ghost btn--sm" href="/logout">Выйти</a>
+{% else %}
+<a class="btn btn--ghost btn--sm" href="/login">Войти</a>
+{% endif %}
+</div>
+
+<button class="nav__toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-sheet" aria-label="Меню">
+<svg class="ico-open" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+<svg class="ico-close" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+</button>
+</div>
+
+<div class="nav__sheet" id="nav-sheet">
+<nav class="wrap" aria-label="Меню">
+<a class="nav__link" href="/search"{% if path == '/search' %} aria-current="page"{% endif %}>Поиск</a>
+{% for m in modules %}{% if m.nav_url %}
+<a class="nav__link" href="{{ m.nav_url }}"{% if path == m.nav_url %} aria-current="page"{% endif %}>{{ m.title }}</a>
+{% endif %}{% endfor %}
+<a class="nav__link" href="#lead">Оставить заявку</a>
+{% if user %}
+<a class="nav__link" href="/logout">Выйти ({{ user.username }})</a>
+{% else %}
+<a class="nav__link" href="/login">Войти</a>
+{% endif %}
+</nav>
+</div>
+</header>
+
+{% if is_staff %}
+<div class="manager-bar">
+<div class="manager-bar__in wrap">
+<strong>Менеджер {{ user.username }}</strong>
+<div class="manager-bar__right">
+<button class="peephole" id="peephole-btn" type="button" aria-label="Переключить B2B-слой" title="B2B: закупка, маржа, вердикты">
+<span class="peephole__hint">B2B</span>
+</button>
+</div>
+</div>
+</div>
+{% endif %}
+
+<main id="main">{% block main %}{% endblock %}</main>
+
+{% block lead %}{% include 'lead.html' %}{% endblock %}
+
+<footer class="ftr">
+<div class="wrap">
+<div class="ftr__in">
+<div class="ftr__brand">
+<b class="ftr__name">{{ site_name }}</b>
+<p>Сайт подбирает туры у туроператоров: цены и наличие приходят от них, перед бронированием их подтверждает менеджер. Заявка на сайте — не оплата.</p>
+</div>
+
+<div class="ftr__col">
+<span class="ftr__title">Разделы</span>
+<div class="ftr__links">
+<a href="/search">Поиск</a>
+{% for m in modules %}{% if m.nav_url %}
+<a href="{{ m.nav_url }}">{{ m.title }}</a>
+{% endif %}{% endfor %}
+</div>
+</div>
+
+{# Контакты показываем только если они заданы у тенанта: ничего не выдумываем #}
+{% if config and config.TENANT and (config.TENANT['phone'] or config.TENANT['email']) %}
+<div class="ftr__col">
+<span class="ftr__title">Связь</span>
+<div class="ftr__links">
+{% if config.TENANT['phone'] %}<a href="tel:{{ config.TENANT['phone']|replace(' ', '')|replace('(', '')|replace(')', '')|replace('-', '') }}">{{ config.TENANT['phone'] }}</a>{% endif %}
+{% if config.TENANT['email'] %}<a href="mailto:{{ config.TENANT['email'] }}">{{ config.TENANT['email'] }}</a>{% endif %}
+</div>
+</div>
+{% endif %}
+
+<div class="ftr__col">
+<span class="ftr__title">Служебное</span>
+<div class="ftr__links">
+<a href="/robots.txt">robots.txt</a>
+<a href="/sitemap.xml">sitemap.xml</a>
+</div>
+</div>
+</div>
+
+<div class="ftr__bottom">
+<span>© {{ site_name }}</span>
+{% if config and config.TENANT and config.TENANT['brand_legal'] %}<span>{{ config.TENANT['brand_legal'] }}</span>{% endif %}
+</div>
+</div>
+</footer>
+
+<script>
+document.body.classList.add('ready');
+// Мобильное меню: раскрытие классом is-open, без библиотек
+(function(){
+const btn = document.getElementById('nav-toggle');
+const sheet = document.getElementById('nav-sheet');
+if(!btn || !sheet) return;
+function set(open){sheet.classList.toggle('is-open',open);btn.setAttribute('aria-expanded',open?'true':'false')}
+btn.addEventListener('click',()=>set(!sheet.classList.contains('is-open')));
+sheet.addEventListener('click',e=>{if(e.target.closest('a')) set(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape' && sheet.classList.contains('is-open')){set(false);btn.focus()}});
+})();
+// Глазок B2B: локальный тумблер поверх B2C
+(function(){
+const btn = document.getElementById('peephole-btn');
+if(!btn) return;
+let on = localStorage.getItem('th_b2b')==='1';
+function upd(){document.body.classList.toggle('show-b2b',on);btn.classList.toggle('is-on',on);btn.setAttribute('aria-pressed',on?'true':'false')}
+btn.addEventListener('click',()=>{on=!on;localStorage.setItem('th_b2b',on?'1':'0');upd()});
+upd();
+})();
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

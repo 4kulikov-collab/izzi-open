@@ -1,0 +1,77 @@
+{
+  "manifest_version": 3,
+  "name": "IzzI — подборка туров",
+  "version": "1.8.5",
+  "description": "Галочки у цен на странице оператора, наценка 1–10% и готовая подборка ссылкой на travelhub63.ru",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://travelhub63.ru/*",
+    "https://izzitravel.ru/*",
+    "https://pro.tourvisor.ru/*",
+    "https://*.tourvisor.ru/*",
+    "http://127.0.0.1/*",
+    "http://localhost/*",
+    "https://funsun.ru/*",
+    "https://*.funsun.ru/*",
+    "https://fstravel.com/*",
+    "https://*.fstravel.com/*",
+    "https://pegast.ru/*",
+    "https://*.pegast.ru/*",
+    "https://coral.ru/*",
+    "https://*.coral.ru/*",
+    "https://anextour.com/*",
+    "https://*.anextour.com/*",
+    "https://sunmar.ru/*",
+    "https://*.sunmar.ru/*",
+    "https://intourist.ru/*",
+    "https://*.intourist.ru/*",
+    "https://biblio-globus.ru/*",
+    "https://*.biblio-globus.ru/*",
+    "https://195.2.84.152/*",
+    "https://r-express.ru/*",
+    "https://*.r-express.ru/*",
+    "<all_urls>"
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "pets/*.png"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ],
+  "action": {
+    "default_title": "IzzI: подборка"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "css": [
+        "inject.css"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true,
+      "exclude_matches": [
+        "*://chrome.google.com/*",
+        "*://chromewebstore.google.com/*"
+      ]
+    }
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "version_name": "1.8.5 — число отелей на значке расширения"
+}

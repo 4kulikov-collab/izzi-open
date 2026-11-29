@@ -1,0 +1,223 @@
+{% extends 'base.html' %}
+{# Кабинет сотрудника. Сервер отдаёт страницу только ролям manager/admin.
+   Приходят: tab, csrf, statuses, limit, ok, error и данные открытого раздела. #}
+{% set tab_names = {'leads': 'Заявки', 'terms': 'Правда-матка', 'clicks': 'Клики по ссылкам', 'audit': 'Журнал действий'} %}
+
+{% block title %}{{ tab_names[tab] }} — кабинет сотрудника — {{ site_name }}{% endblock %}
+
+{% block main %}
+<link rel="stylesheet" href="/theme/cabinet.css">
+<div class="wrap sec cab cab--staff">
+<header class="cab-top">
+<h1>Кабинет сотрудника</h1>
+<p class="cab-dim">{{ user.username }} · {{ 'администратор' if user.role == 'admin' else 'менеджер' }} · <a href="/logout">Выйти</a></p>
+</header>
+
+<nav class="cab-tabs" aria-label="Разделы кабинета">
+{% for key, label in tab_names.items() %}
+<a class="cab-tabs__a{% if key == tab %} is-on{% endif %}" href="/staff?tab={{ key }}"{% if key == tab %} aria-current="page"{% endif %}>{{ label }}</a>
+{% endfor %}
+</nav>
+
+{% if error %}<div class="note note--err" role="alert">{{ error }}</div>{% endif %}
+{% if ok %}<div class="note cab-ok" role="status">Сохранено. Действие записано в журнал.</div>{% endif %}
+
+{% if tab == 'leads' %}
+<section aria-labelledby="sec-leads">
+<h2 id="sec-leads">Заявки</h2>
+<form class="cab-filter" method="get" action="/staff">
+<input type="hidden" name="tab" value="leads">
+<div class="field">
+<label class="field__label" for="f-status">Статус</label>
+<select class="field__input" id="f-status" name="status">
+<option value="">Все</option>
+{% for key, label in statuses.items() %}<option value="{{ key }}"{% if key == f_status %} selected{% endif %}>{{ label }}</option>{% endfor %}
+</select>
+</div>
+<div class="field">
+<label class="field__label" for="f-module">Раздел</label>
+<select class="field__input" id="f-module" name="module">
+<option value="">Все</option>
+{% for mo in modules %}<option value="{{ mo.key }}"{% if mo.key == f_module %} selected{% endif %}>{{ mo.label }}</option>{% endfor %}
+</select>
+</div>
+<button class="btn" type="submit">Показать</button>
+<a class="btn" href="{{ export_url }}">Выгрузить в CSV</a>
+</form>
+
+{% if leads %}
+<p class="cab-dim">Найдено: {{ total }}{% if total > leads|length %}, показаны последние {{ leads|length }}. Остальные — в выгрузке CSV{% endif %}. Время — UTC.</p>
+<div class="cab-scroll">
+<table class="cab-table">
+<thead><tr>
+<th scope="col">№ и дата</th><th scope="col">Раздел</th><th scope="col">Клиент</th><th scope="col">Даты</th>
+<th scope="col">Заявка и переписка</th><th scope="col">Статус и комментарий</th>
+</tr></thead>
+<tbody>
+{% for l in leads %}
+<tr id="lead-{{ l.id }}">
+<td><b>№ {{ l.id }}</b><br><span class="cab-dim">{{ l.created }}</span></td>
+<td>{{ l.title }}{% if l.ref %}<br><span class="cab-dim">{{ l.ref }}</span>{% endif %}
+{% if l.price %}<br><span class="cab-dim">на сайте: {{ l.price }}&nbsp;₽</span>{% endif %}
+{% if l.page %}<br><a href="{{ l.page }}">страница</a>{% endif %}</td>
+<td>{{ l.name }}<br><a href="tel:{{ l.phone_href }}">{{ l.phone }}</a></td>
+<td>{% if l.date_from or l.date_to %}{{ l.date_from or '…' }} — {{ l.date_to or '…' }}{% else %}<span class="cab-dim">не указаны</span>{% endif %}</td>
+<td>
+{% if l.comment %}<p class="cab-text">{{ l.comment }}</p>{% else %}<p class="cab-dim">Без комментария</p>{% endif %}
+{% if l.messages %}
+<details{% if l.messages[-1].kind == 'client' %} open{% endif %}>
+<summary>Переписка: {{ l.messages|length }}</summary>
+<ul class="cab-msgs">
+{% for m in l.messages %}
+<li class="cab-msg cab-msg--{{ m.kind }}">
+<span class="cab-msg__meta">{{ m.who }}{% if m.kind == 'note' %} · внутренняя заметка{% elif m.kind == 'reply' %} · виден клиенту{% endif %} · {{ m.when }}</span>
+<span class="cab-text">{{ m.body }}</span>
+</li>
+{% endfor %}
+</ul>
+</details>
+{% endif %}
+</td>
+<td>
+<form class="cab-leadform" method="post" action="/staff/lead/{{ l.id }}/status" data-lead-id="{{ l.id }}" data-current="{{ l.status }}">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<input type="hidden" name="f_status" value="{{ f_status }}">
+<input type="hidden" name="f_module" value="{{ f_module }}">
+<label class="cab-sr" for="st-{{ l.id }}">Статус заявки № {{ l.id }}</label>
+<select class="field__input" id="st-{{ l.id }}" name="status">
+{% for key, label in statuses.items() %}<option value="{{ key }}"{% if key == l.status %} selected{% endif %}>{{ label }}</option>{% endfor %}
+</select>
+<label class="cab-sr" for="cm-{{ l.id }}">Комментарий к заявке № {{ l.id }}</label>
+<textarea class="field__input" id="cm-{{ l.id }}" name="comment" rows="2" maxlength="1000" placeholder="Комментарий менеджера"></textarea>
+<label class="cab-check"><input type="checkbox" name="visible" value="1"> <span>Показать клиенту как ответ</span></label>
+<button class="btn" type="submit">Сохранить</button>
+</form>
+</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% else %}
+<p class="cab-empty">{% if f_status or f_module %}По этому фильтру заявок нет. <a href="/staff?tab=leads">Сбросить фильтр</a>{% else %}Заявок пока нет. Они появятся здесь, как только кто-то отправит форму на сайте.{% endif %}</p>
+{% endif %}
+</section>
+
+{% elif tab == 'terms' %}
+<section aria-labelledby="sec-terms">
+<h2 id="sec-terms">Правда-матка: закупка и маржа</h2>
+<p class="cab-dim">Эти цифры видят только сотрудники. Цена продажи и маржа считаются на сервере: продажа = закупка + наценка, комиссия агента берётся от продажи, маржа = продажа − закупка − комиссия.</p>
+
+<form class="cab-filter" method="post" action="/staff/terms">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<div class="field"><label class="field__label" for="t-module">Модуль</label>
+<input class="field__input" id="t-module" name="module" type="text" required maxlength="40" pattern="[a-z0-9][a-z0-9_\-]*" placeholder="hotels" autocapitalize="none" spellcheck="false"></div>
+<div class="field"><label class="field__label" for="t-ref">Объект</label>
+<input class="field__input" id="t-ref" name="ref" type="text" required maxlength="120" placeholder="slug отеля или услуги" autocapitalize="none" spellcheck="false"></div>
+<div class="field"><label class="field__label" for="t-buy">Закупка, EUR</label>
+<input class="field__input" id="t-buy" name="buy_eur" type="text" inputmode="decimal" required placeholder="0"></div>
+<div class="field"><label class="field__label" for="t-com">Комиссия агента, %</label>
+<input class="field__input" id="t-com" name="agent_commission_pct" type="text" inputmode="decimal" required value="7"></div>
+<div class="field"><label class="field__label" for="t-mark">Наценка, %</label>
+<input class="field__input" id="t-mark" name="markup_pct" type="text" inputmode="decimal" required value="15"></div>
+<div class="field"><label class="field__label" for="t-note">Заметка</label>
+<input class="field__input" id="t-note" name="note" type="text" maxlength="300"></div>
+<button class="btn btn--primary" type="submit">Добавить или обновить</button>
+</form>
+
+{% if terms %}
+<div class="cab-scroll">
+<table class="cab-table">
+<thead><tr>
+<th scope="col">Модуль и объект</th><th scope="col">Закупка, EUR</th><th scope="col">Комиссия, %</th><th scope="col">Наценка, %</th>
+<th scope="col">Продажа, EUR</th><th scope="col">Комиссия, EUR</th><th scope="col">Маржа, EUR</th><th scope="col">Заметка</th><th scope="col">Изменено (UTC)</th><th scope="col"></th>
+</tr></thead>
+<tbody>
+{% for t in terms %}
+<tr>
+<td><b>{{ t.module }}</b><br>{{ t.ref }}
+<form id="tf-{{ t.n }}" method="post" action="/staff/terms">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<input type="hidden" name="module" value="{{ t.module }}">
+<input type="hidden" name="ref" value="{{ t.ref }}">
+</form></td>
+<td><input class="field__input cab-num" form="tf-{{ t.n }}" name="buy_eur" type="text" inputmode="decimal" required value="{{ '%g'|format(t.buy_eur) }}" aria-label="Закупка, EUR"></td>
+<td><input class="field__input cab-num" form="tf-{{ t.n }}" name="agent_commission_pct" type="text" inputmode="decimal" required value="{{ '%g'|format(t.agent_commission_pct) }}" aria-label="Комиссия агента, %"></td>
+<td><input class="field__input cab-num" form="tf-{{ t.n }}" name="markup_pct" type="text" inputmode="decimal" required value="{{ '%g'|format(t.markup_pct) }}" aria-label="Наценка, %"></td>
+<td>{{ '%.2f'|format(t.calc.sale_eur) }}</td>
+<td>{{ '%.2f'|format(t.calc.commission_eur) }}</td>
+<td><b>{{ '%.2f'|format(t.calc.margin_eur) }}</b><br><span class="cab-dim">{{ t.calc.margin_pct }}% от продажи</span></td>
+<td><input class="field__input" form="tf-{{ t.n }}" name="note" type="text" maxlength="300" value="{{ t.note }}" aria-label="Заметка"></td>
+<td><span class="cab-dim">{{ t.updated }}</span></td>
+<td><button class="btn" form="tf-{{ t.n }}" type="submit">Сохранить</button></td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% else %}
+<p class="cab-empty">Условий пока нет. Добавьте первую закупку формой выше — маржа посчитается сама.</p>
+{% endif %}
+</section>
+
+{% elif tab == 'clicks' %}
+<section aria-labelledby="sec-clicks">
+<h2 id="sec-clicks">Клики по рекламным ссылкам</h2>
+{% if clicks %}
+<p class="cab-dim">За 30 дней: {{ clicks_30d }}. Ниже последние {{ clicks|length }} (не больше {{ limit }}). Время — UTC. Роботы тоже попадают в журнал.</p>
+<div class="cab-scroll">
+<table class="cab-table">
+<thead><tr><th scope="col">Когда</th><th scope="col">Ссылка</th><th scope="col">Куда ушёл</th><th scope="col">Откуда пришёл</th></tr></thead>
+<tbody>
+{% for c in clicks %}
+<tr>
+<td>{{ c.when }}</td>
+<td>{{ c.path }}{% if c.query %}<br><span class="cab-dim">?{{ c.query }}</span>{% endif %}</td>
+<td class="cab-break">{{ c.target or '—' }}</td>
+<td class="cab-break">{{ c.referer or 'не передан' }}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% else %}
+<p class="cab-empty">Кликов пока нет. Запись появится, когда кто-то перейдёт по ссылке вида /go/…</p>
+{% endif %}
+</section>
+
+{% else %}
+<section aria-labelledby="sec-audit">
+<h2 id="sec-audit">Журнал действий</h2>
+{% set actions = {'login.ok': 'Вход', 'login.fail': 'Неудачный вход', 'logout': 'Выход', 'lead.status': 'Смена статуса заявки',
+                  'lead.reply': 'Ответ клиенту', 'lead.note': 'Внутренняя заметка', 'terms.create': 'Новая закупка',
+                  'terms.update': 'Правка закупки', 'leads.export': 'Экспорт заявок'} %}
+{% if audit %}
+<p class="cab-dim">Последние {{ audit|length }} записей (не больше {{ limit }}). Время — UTC. Записи не редактируются.</p>
+<div class="cab-scroll">
+<table class="cab-table">
+<thead><tr><th scope="col">Когда</th><th scope="col">Кто</th><th scope="col">Что</th><th scope="col">Объект</th><th scope="col">Подробности</th><th scope="col">IP</th></tr></thead>
+<tbody>
+{% for a in audit %}
+<tr>
+<td>{{ a.when }}</td>
+<td>{{ a.username or '—' }}</td>
+<td>{{ actions.get(a.action, a.action) }}</td>
+<td>{{ a.target }}</td>
+<td class="cab-break">{{ a.detail }}</td>
+<td><span class="cab-dim">{{ a.ip }}</span></td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% else %}
+<p class="cab-empty">Журнал пуст: действий сотрудников ещё не было.</p>
+{% endif %}
+</section>
+{% endif %}
+</div>
+<script src="/static/cabinet.js" defer></script>
+{% endblock %}
+
+{# сотруднику форма заявки туриста не нужна #}
+{% block lead %}{% endblock %}

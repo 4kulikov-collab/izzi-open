@@ -1,0 +1,147 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Личный кабинет — IzzI</title>
+<link rel="stylesheet" href="shared/app.css">
+<style>
+  /* только то, чего нет в общем app.css */
+  .head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .me{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .me .who{min-width:0;flex:1}
+  .who .nm{font-size:20px;font-weight:700;line-height:1.25;color:var(--brand)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:7px}
+  .contact{display:flex;gap:16px;flex-wrap:wrap;margin-top:9px;font-size:14px}
+  .contact a{border-bottom:1px dashed #cfdde4}
+  .contact a:hover{color:var(--accent)}
+  .edit{display:none;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+  .edit.on{display:block}
+  .fld{display:grid;gap:5px;font-size:12.5px;color:var(--muted)}
+  .fld .input{width:100%}
+  .pair{align-items:start}
+  .hours{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:10px 0 12px;font-size:14px}
+  .hours .d{color:var(--muted)}
+  .clist{display:grid;gap:8px}
+  .crow{display:flex;align-items:center;justify-content:space-between;gap:12px;
+        border:1px solid var(--line);border-radius:11px;padding:10px 12px}
+  .crow:hover{border-color:#cfdde4;background:#fbfdfe}
+  .crow .t{font-weight:600;color:var(--brand)}
+  .crow .t:hover{color:var(--accent)}
+  .crow .m{display:flex;gap:14px;font-size:13px;color:var(--muted);white-space:nowrap}
+.photobox{display:flex;align-items:center;gap:14px;padding:14px;border:1.5px dashed #cfd8e0;
+  border-radius:14px;background:#fbfcfd;cursor:pointer;transition:border-color .16s,background .16s}
+.photobox:hover,.photobox.over{border-color:#ff7a45;background:#fff7f2}
+.photobox:focus-visible{outline:none;border-color:#ff7a45;box-shadow:0 0 0 3px rgba(255,122,69,.18)}
+.photoprev{width:56px;height:56px;border-radius:50%;flex:0 0 56px;background:#eef2f6 center/cover no-repeat;
+  box-shadow:inset 0 0 0 1px rgba(16,32,48,.06)}
+.phototext{display:flex;flex-direction:column;gap:3px;line-height:1.35}
+.phototext b{font-size:13px;color:#16202a;font-weight:600}
+.phototext span{font-size:11.5px;color:#8b96a1}
+.photolinks{display:flex;gap:8px;align-items:center;margin-top:9px}
+.photolinks .input{flex:1 1 auto;min-width:0}
+.photolinks .btn{flex:0 0 auto}
+</style></head><body>
+<div id="nav"></div>
+
+<div class="wrap">
+  <div class="head">
+    <div>
+      <h1>Личный кабинет</h1>
+      <div class="sub">Кто вы, за каким офисом закреплены и как идут ваши подборки</div>
+    </div>
+    <a class="btn primary" href="manager.html" id="toManager">Моя страница для туриста</a>
+  </div>
+
+  <h2>Кто я</h2>
+  <div class="card">
+    <div class="me">
+      <div class="avatar lg" id="photo" role="img" aria-label="Фото менеджера"></div>
+      <div class="who">
+        <div class="nm" id="name">…</div>
+        <div class="sub" id="role">…</div>
+        <div class="chips" id="chips"></div>
+        <div class="contact" id="contact"></div>
+      </div>
+      <button class="btn sm" id="editBtn" type="button" aria-expanded="false">Редактировать</button>
+    </div>
+
+    <form class="edit" id="edit" autocomplete="off">
+      <div class="grid g2">
+        <label class="fld">Имя и фамилия
+          <input class="input" id="fName" maxlength="80" required></label>
+        <label class="fld">Роль
+          <input class="input" id="fRole" maxlength="60"></label>
+        <label class="fld">Офис (город, адрес)
+          <input class="input" id="fOffice" maxlength="120"></label>
+        <label class="fld">Телефон
+          <input class="input" id="fPhone" maxlength="40" inputmode="tel"></label>
+        <label class="fld">Почта
+          <input class="input" id="fEmail" maxlength="80" inputmode="email"></label>
+        <label class="fld">Telegram
+          <input class="input" id="fTg" maxlength="60" placeholder="@nikita"></label>
+        <div class="fld" style="grid-column:1/-1">Фото
+          <div class="photobox" id="photoBox" tabindex="0" role="button"
+               aria-label="Загрузить фото: выбрать файл, перетащить или вставить из буфера">
+            <div class="photoprev" id="photoPrev"></div>
+            <div class="phototext">
+              <b>Перетащите фото сюда или нажмите</b>
+              <span>можно вставить из буфера — Ctrl+V. Квадрат 640×640 сделаю сам</span>
+            </div>
+            <input type="file" id="fFile" accept="image/*" hidden>
+          </div>
+          <div class="photolinks">
+            <input class="input" id="fPhoto" maxlength="300" placeholder="или ссылка на фото">
+            <button class="btn sm ghost" type="button" id="photoClear">Убрать</button>
+          </div>
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn primary" type="submit">Сохранить</button>
+        <button class="btn ghost" type="button" id="cancel">Отмена</button>
+        <span class="sub" id="saveNote" role="status"></span>
+      </div>
+    </form>
+  </div>
+
+  <div class="grid g2 pair">
+    <div class="card">
+      <h3>Офис</h3>
+      <div class="sub" id="officeTie">Вы закреплены за офисом</div>
+      <div style="font-weight:600;color:var(--brand);margin-top:8px" id="officeName">…</div>
+      <div class="sub" id="officeCity">…</div>
+      <div class="sub" id="officeAddr">…</div>
+      <div class="hours">
+        <span class="d">Пн–Пт</span><span>10:00–20:00</span>
+        <span class="d">Сб</span><span>11:00–17:00</span>
+        <span class="d">Вс</span><span>выходной</span>
+      </div>
+      <a class="btn sm" id="mapLink" href="#" target="_blank" rel="noopener">Показать на карте</a>
+    </div>
+
+    <div class="card">
+      <h3>Мои цифры</h3>
+      <div class="sub">Считаю по подборкам, где менеджер — вы</div>
+      <div class="stats" style="margin-top:12px">
+        <div class="stat"><b id="sColls">0</b><span>подборок</span></div>
+        <div class="stat"><b id="sViews">0</b><span>просмотров</span></div>
+        <div class="stat"><b id="sClicks">0</b><span>кликов</span></div>
+        <div class="stat"><b id="sLeads">0</b><span>заявок</span></div>
+        <div class="stat"><b id="sConv">0%</b><span>заявка / просмотр</span></div>
+      </div>
+      <div class="sub" id="convNote" style="margin-top:10px"></div>
+    </div>
+  </div>
+
+  <h2>Мои подборки <span class="sub" id="collsCount"></span></h2>
+  <div class="card">
+    <div class="clist" id="clist"></div>
+  </div>
+
+  <div class="row" style="margin-top:18px">
+    <a class="btn" href="lists.html">Все подборки</a>
+    <a class="btn" href="panel.html">Собрать новую в панели</a>
+  </div>
+</div>
+
+<script src="shared/store.js"></script>
+<script src="shared/nav.js"></script>
+<script src="kabinet.js"></script>
+</body></html>

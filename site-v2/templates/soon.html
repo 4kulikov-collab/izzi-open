@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{# Заглушка раздела. Приходят: title, note, back (может отсутствовать). #}
+{% set b = back|default('', true)|string %}
+{% set has_back = b[:1] == '/' and b[:2] != '//' and b != '/' %}
+
+{% block title %}{{ title|default('Раздел пока закрыт', true) }} — {{ site_name }}{% endblock %}
+
+{% block main %}
+<div class="wrap sec">
+<section class="soon" aria-labelledby="soon-h">
+<span class="eyebrow">Раздел пока закрыт</span>
+<h1 class="soon__title" id="soon-h">{{ title|default('Здесь пока пусто', true) }}</h1>
+<p class="soon__text">{{ note|default('Источник данных для этого раздела ещё не подключён. Сроков не обещаем — откроем, когда будет что показать.', true) }}</p>
+<a class="btn" href="{{ b if has_back else '/' }}">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg>
+{{ 'Назад' if has_back else 'На главную' }}
+</a>
+</section>
+</div>
+{% endblock %}

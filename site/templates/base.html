@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>{% block title %}{{ site_name }}{% endblock %}</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+{% block meta %}{% endblock %}
+<link rel="stylesheet" href="/theme/site.css">
+<style>body{opacity:0;transition:opacity .2s}body.ready{opacity:1}</style>
+</head>
+<body{% if user and user.role in ('manager','admin') %} class="is-staff"{% endif %}>
+<header class="hdr">
+<div class="hdr__in wrap">
+<a class="brand" href="/">
+<span class="brand__mark">🧳</span>
+<span class="brand__name">{{ site_name }}</span>
+</a>
+<nav class="nav">
+<a href="/search">Поиск</a>
+{% for m in modules %}
+<a href="{{ m.nav_url }}">{{ m.title }}</a>
+{% endfor %}
+{% if user %}
+<a href="/logout" title="Выход">👋 {{ user.username }}</a>
+{% else %}
+<a href="/login">Вход</a>
+{% endif %}
+</nav>
+</div>
+</header>
+
+{% if user and user.role in ('manager','admin') %}
+<div class="manager-bar">
+<div class="manager-bar__in wrap">
+<strong>Менеджер {{ user.username }}</strong>
+<div class="manager-bar__right">
+<button class="peephole" id="peephole-btn" aria-label="Переключить B2B-слой" title="B2B: закупка, маржа, вердикты">
+<span class="peephole__hint">B2B</span>
+</button>
+</div>
+</div>
+</div>
+{% endif %}
+
+<main>{% block main %}{% endblock %}</main>
+
+{% block lead %}{% include 'lead.html' %}{% endblock %}
+
+<footer class="ftr">
+<div class="ftr__in wrap">
+<div class="ftr__brand">© {{ site_name }}</div>
+<a href="/robots.txt">robots.txt</a>
+<a href="/sitemap.xml">sitemap.xml</a>
+</div>
+</footer>
+
+<script>
+document.body.classList.add('ready');
+// Глазок B2B: локальный тумблер поверх B2C
+(function(){
+const btn = document.getElementById('peephole-btn');
+if(!btn) return;
+let on = localStorage.getItem('th_b2b')==='1';
+function upd(){document.body.classList.toggle('show-b2b',on);btn.classList.toggle('is-on',on)}
+btn.addEventListener('click',()=>{on=!on;localStorage.setItem('th_b2b',on?'1':'0');upd()});
+upd();
+})();
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

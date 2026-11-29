@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }} — {{ site_name }}{% endblock %}
+{% block meta %}<meta name='robots' content='noindex,follow'>{% endblock %}
+{% block main %}
+<section class='sec wrap'>
+<div class='soon'>
+<span class='soon__tag'>{{ tag }}</span>
+<h1 class='soon__h'>{{ title }}</h1>
+<p class='soon__note'>{{ text }}</p>
+{% if note %}<p class='soon__honest'>{{ note }}</p>{% endif %}
+<div class='soon__cta'>
+<a class='btn btn--ghost' href='/search?tab=tours'>К поиску туров</a>
+<a class='btn btn--ghost' href='/'>На главную</a>
+{% if back %}<a class='btn btn--ghost' href='{{ back }}'>Вернуться назад</a>{% endif %}
+</div>
+</div>
+</section>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{# Страница модуля «Страховка». Приходят: today. Форма отправляет заявку в общий POST /lead. #}
+
+{% block title %}Страховка для поездки — {{ site_name }}{% endblock %}
+
+{% block main %}
+<link rel="stylesheet" href="/theme/cabinet.css">
+<div class="wrap sec cab">
+<span class="eyebrow">Услуги</span>
+<h1>Страховка для поездки</h1>
+<p class="cab-lead">Медицинская страховка за границей и по России, страховка от невыезда.</p>
+<p>Напишите, куда и на какие даты едете и сколько человек. Менеджер подберёт полис и назовёт цену страховой компании.</p>
+<p class="note">Подбираем вручную. Онлайн-цены появятся после подключения страховой компании — до этого цену называет менеджер. Полис действует только после оплаты и получения документа.</p>
+
+<form class="cab-form cab-form--box" method="post" action="/lead" data-lead aria-labelledby="ins-form-h">
+<h2 id="ins-form-h">Заявка на страховку</h2>
+<input type="hidden" name="source" value="service-insurance">
+<input type="hidden" name="page" value="{{ request.url.path }}">
+<div class="cab-row">
+<div class="field">
+<label class="field__label" for="ins-name">Имя</label>
+<input class="field__input" id="ins-name" name="name" type="text" required minlength="2" maxlength="80" autocomplete="name">
+</div>
+<div class="field">
+<label class="field__label" for="ins-phone">Телефон</label>
+<input class="field__input" id="ins-phone" name="phone" type="tel" required maxlength="60" autocomplete="tel" inputmode="tel" aria-describedby="ins-phone-hint">
+<span class="field__hint" id="ins-phone-hint">Например: +7 900 000-00-00</span>
+</div>
+</div>
+<div class="cab-row">
+<div class="field">
+<label class="field__label" for="ins-from">Начало поездки <span class="field__opt">— необязательно</span></label>
+<input class="field__input" id="ins-from" name="date_from" type="date" min="{{ today }}">
+</div>
+<div class="field">
+<label class="field__label" for="ins-to">Конец поездки <span class="field__opt">— необязательно</span></label>
+<input class="field__input" id="ins-to" name="date_to" type="date" min="{{ today }}">
+</div>
+</div>
+<div class="field">
+<label class="field__label" for="ins-comment">Комментарий <span class="field__opt">— необязательно</span></label>
+<textarea class="field__input" id="ins-comment" name="comment" rows="3" maxlength="1000" data-count placeholder="Страна, сколько человек и их возраст, планируете ли спорт или активный отдых"></textarea>
+</div>
+<label class="lead__check">
+<input type="checkbox" name="agree" value="1" required>
+<span>Согласен на <a href="/privacy" target="_blank" rel="noopener">обработку персональных данных</a></span>
+</label>
+<button class="btn btn--primary" type="submit">Отправить заявку</button>
+<p class="cab-dim">Ответим в рабочее время. Сегодня 0&nbsp;₽ — это заявка, не оплата. После отправки покажем личную ссылку, по которой видно статус.</p>
+</form>
+</div>
+<script src="/static/cabinet.js" defer></script>
+{% endblock %}
+
+{# общая полоса заявки не нужна: на странице уже есть своя форма #}
+{% block lead %}{% endblock %}

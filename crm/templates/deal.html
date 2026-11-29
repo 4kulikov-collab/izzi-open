@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CRM — карточка сделки</title>
+<style>
+  :root{--bg:#f4f6f9;--card:#fff;--ink:#15202b;--muted:#6b7785;--line:#e2e7ee;--accent:#ff5a3c}
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+  header{display:flex;gap:12px;align-items:center;padding:12px 18px;background:#fff;border-bottom:1px solid var(--line)}
+  header a{text-decoration:none;color:var(--accent);font-weight:600}
+  h1{font-size:17px;margin:0;font-weight:650}
+  select,input,button,textarea{font:inherit;color:inherit}
+  select,input,textarea{padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;width:100%}
+  button{padding:7px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .wrap{display:grid;grid-template-columns:minmax(320px,1fr) minmax(320px,1fr);gap:16px;padding:16px;max-width:1180px;margin:0 auto}
+  @media(max-width:860px){.wrap{grid-template-columns:1fr}}
+  .box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .box h2{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 10px;font-weight:650}
+  .kv{display:grid;grid-template-columns:128px 1fr;gap:6px 10px;font-size:13px}
+  .kv div:nth-child(odd){color:var(--muted)}
+  .money{font-weight:650}
+  .pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:#eef1f6}
+  .pill.won{background:#e6f6ec;color:#15803d}.pill.lost{background:#fdeaea;color:#b91c1c}
+  ol.hist{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+  ol.hist li{display:grid;grid-template-columns:14px 1fr;gap:10px;font-size:13px}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);margin-top:5px}
+  .hist .w{font-weight:600}
+  .hist .d{color:var(--muted);font-size:12px}
+  .hist .c{color:var(--muted)}
+  ul.list{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:13px}
+  ul.list li{border-bottom:1px dashed var(--line);padding-bottom:8px}
+  ul.list li:last-child{border-bottom:0}
+  .overdue{color:#b91c1c;font-weight:600}
+  .done{color:var(--muted);text-decoration:line-through}
+  .form{display:grid;gap:8px;margin-top:12px}
+  .row{display:flex;gap:8px}
+  .err{color:#b91c1c;font-size:12px;min-height:16px}
+  .muted{color:var(--muted)}
+  .hint{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <a href="/crm/">← канбан</a>
+  <h1 id="title">Карточка сделки</h1>
+  <span class="pill" id="statusPill" style="margin-left:auto"></span>
+</header>
+
+<div class="wrap">
+  <div>
+    <div class="box">
+      <h2>Сделка</h2>
+      <div class="kv" id="fields"><div class="muted">загрузка…</div></div>
+      <div class="form">
+        <label class="hint">Перенести на этап</label>
+        <div class="row">
+          <select id="stageSel"></select>
+          <button class="primary" id="moveBtn">Перенести</button>
+        </div>
+        <input id="moveComment" placeholder="Комментарий к переходу (необязательно)">
+      </div>
+    </div>
+
+    <div class="box" style="margin-top:16px">
+      <h2>Тур</h2>
+      <div class="form">
+        <div class="row">
+          <select id="tOperator"><option value="">туроператор…</option></select>
+          <select id="tCompany"><option value="">юрлицо…</option></select>
+        </div>
+        <div class="row">
+          <input id="tNumber" placeholder="номер заявки">
+          <input id="tCountry" placeholder="страна">
+          <input id="tCity" placeholder="город вылета">
+        </div>
+        <div class="row">
+          <input id="tFrom" type="date" title="с">
+          <input id="tTo" type="date" title="по">
+          <input id="tNights" type="number" min="0" placeholder="ночей">
+        </div>
+        <input id="tHotel" placeholder="отель, питание, номер">
+        <input id="tFlight" placeholder="перелёт: рейс, вылет-прилёт">
+        <div class="row">
+          <input id="tAdults" type="number" min="1" placeholder="взрослых">
+          <input id="tChildren" type="number" min="0" placeholder="детей">
+        </div>
+        <div class="row">
+          <input id="tPrice" type="number" step="0.01" placeholder="цена тура, ₽">
+          <input id="tInfo" type="number" step="0.01" placeholder="инфо-услуги, ₽">
+        </div>
+        <div class="row">
+          <input id="tDeadline" type="date" title="оплатить до">
+          <input id="tServices" placeholder="доп. услуги, виза, страховка">
+        </div>
+        <label class="hint">Туристы — по строке: ФИО ; дата рождения ; паспорт ; ребёнок</label>
+        <textarea id="tTourists" rows="4" placeholder="Иванов Иван Иванович; 01.01.1990; 3612 345678&#10;Иванова Мария Ивановна; 05.05.2016; ; ребёнок"></textarea>
+        <div class="row">
+          <button class="primary" id="tourSave">Сохранить тур</button>
+          <span class="hint" id="tourState"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="box" style="margin-top:16px">
+      <h2>Задачи</h2>
+      <ul class="list" id="tasks"></ul>
+      <div class="form">
+        <input id="taskTitle" placeholder="Что сделать: позвонить по оплате">
+        <div class="row">
+          <input id="taskDue" type="datetime-local">
+          <button id="taskAdd">Добавить</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="box">
+      <h2>Договор</h2>
+      <ul class="list" id="contracts"></ul>
+      <div class="form">
+        <button class="primary" id="contractBtn">Собрать договор в PDF</button>
+        <span class="hint">тур и туристы должны быть заполнены — иначе в договоре будут прочерки</span>
+      </div>
+    </div>
+
+    <div class="box" style="margin-top:16px">
+      <h2>История этапов</h2>
+      <ol class="hist" id="history"></ol>
+    </div>
+
+    <div class="box" style="margin-top:16px">
+      <h2>Примечания</h2>
+      <ul class="list" id="notes"></ul>
+      <div class="form">
+        <textarea id="noteBody" rows="2" placeholder="Что обсудили с клиентом"></textarea>
+        <div class="row"><input id="noteAuthor" placeholder="Автор"><button id="noteAdd">Записать</button></div>
+      </div>
+    </div>
+
+    <div class="box" style="margin-top:16px">
+      <h2>Звонки</h2>
+      <ul class="list" id="calls"></ul>
+      <div class="form">
+        <div class="row">
+          <select id="callDir"><option value="out">исходящий</option><option value="in">входящий</option></select>
+          <input id="callDur" type="number" min="0" placeholder="секунд">
+        </div>
+        <input id="callResult" placeholder="Итог: дозвонились, думает…">
+        <button id="callAdd">Записать звонок</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="err" id="err" style="padding:0 18px 18px"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const id = +(new URLSearchParams(location.search).get("id") || 0);
+const money = n => (n||0).toLocaleString("ru-RU") + " ₽";
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const dt = iso => { if(!iso) return ""; const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",year:"2-digit",hour:"2-digit",minute:"2-digit"}); };
+const dateOnly = iso => { if(!iso) return ""; const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",year:"2-digit",hour:"2-digit",minute:"2-digit"}); };
+
+async function api(path, opts) {
+  const r = await fetch("/crm/api" + path, opts);
+  const b = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(b.detail || ("HTTP " + r.status));
+  return b;
+}
+const json = (m, body) => ({method: m, headers: {"Content-Type":"application/json"}, body: JSON.stringify(body)});
+
+let deal = null;
+
+async function load() {
+  if (!id) { $("#err").textContent = "Не указан id сделки: /crm/deal?id=1"; return; }
+  deal = await api("/deals/" + id);
+  const statusName = {open: "в работе", won: "успешно", lost: "отказ"}[deal.status] || deal.status;
+  $("#title").textContent = deal.title;
+  $("#statusPill").textContent = statusName;
+  $("#statusPill").className = "pill " + deal.status;
+  document.title = deal.title + " — карточка сделки";
+  $("#fields").innerHTML = `
+    <div>Клиент</div><div>${esc(deal.contact_name || "—")}${deal.contact_phone ? " · " + esc(deal.contact_phone) : ""}</div>
+    <div>Сумма</div><div class="money">${money(deal.amount)} ${esc(deal.currency)}</div>
+    <div>Воронка</div><div>${esc(deal.funnel_name)}</div>
+    <div>Этап</div><div><b>${esc(deal.stage_name)}</b> <span class="muted">(${esc(deal.stage_kind)})</span></div>
+    <div>Ответственный</div><div>${esc(deal.responsible || "—")}</div>
+    <div>Источник</div><div>${esc(deal.source || "—")}</div>
+    <div>Создана</div><div>${dt(deal.created_at)}</div>
+    <div>Обновлена</div><div>${dt(deal.updated_at)}</div>
+    <div>Закрыта</div><div>${dt(deal.closed_at) || "—"}</div>`;
+
+  const funnels = await api("/funnels?tenant_id=" + encodeURIComponent(deal.tenant_id));
+  const f = funnels.items.find(x => x.id === deal.funnel_id);
+  $("#stageSel").innerHTML = (f ? f.stages : []).map(s =>
+    `<option value="${s.id}"${s.id === deal.stage_id ? " selected" : ""}>${esc(s.name)}</option>`).join("");
+
+  $("#history").innerHTML = deal.history.map(h => `
+    <li><span class="dot"></span><div>
+      <div class="w">${h.from_stage_name ? esc(h.from_stage_name) + " → " : ""}${esc(h.to_stage_name)}</div>
+      <div class="d">${dt(h.changed_at)} · ${esc(h.changed_by || "—")}</div>
+      ${h.comment ? `<div class="c">${esc(h.comment)}</div>` : ""}
+    </div></li>`).join("") || '<li class="muted">история пуста</li>';
+
+  $("#tasks").innerHTML = deal.tasks.map(t => `
+    <li>
+      <div class="${t.status === "done" ? "done" : ""}">${esc(t.title)}</div>
+      <div class="muted">${t.due_at ? "до " + dateOnly(t.due_at) : "без срока"}${t.overdue ? ' · <span class="overdue">просрочена</span>' : ""}${t.status === "done" ? " · закрыта " + dt(t.done_at) : ""}</div>
+      ${t.status === "open" ? `<button data-done="${t.id}" style="margin-top:4px;padding:3px 8px;font-size:12px">Закрыть</button>` : ""}
+    </li>`).join("") || '<li class="muted">задач нет</li>';
+
+  $("#notes").innerHTML = deal.notes.map(n => `
+    <li><div>${esc(n.body)}</div><div class="muted">${dt(n.created_at)} · ${esc(n.author || "—")}</div></li>`).join("") || '<li class="muted">пусто</li>';
+
+  $("#calls").innerHTML = deal.calls.map(c => `
+    <li><div>${c.direction === "in" ? "входящий" : "исходящий"} · ${c.duration_sec} с${c.result ? " · " + esc(c.result) : ""}</div>
+    <div class="muted">${dt(c.created_at)} · ${esc(c.author || "—")}</div></li>`).join("") || '<li class="muted">звонков нет</li>';
+
+  document.querySelectorAll("[data-done]").forEach(b => b.onclick = async () => {
+    try { await api(`/tasks/${b.dataset.done}/done`, {method: "POST"}); load(); }
+    catch (e) { $("#err").textContent = e.message; }
+  });
+}
+
+$("#moveBtn").onclick = async () => {
+  try {
+    await api(`/deals/${id}/stage`, json("POST", {
+      stage_id: +$("#stageSel").value,
+      changed_by: "карточка сделки",
+      comment: $("#moveComment").value.trim() || null
+    }));
+    $("#moveComment").value = "";
+    $("#err").textContent = "";
+    load();
+  } catch (e) { $("#err").textContent = e.message; }
+};
+
+$("#taskAdd").onclick = async () => {
+  const title = $("#taskTitle").value.trim();
+  if (!title) { $("#err").textContent = "Нужно название задачи"; return; }
+  const due = $("#taskDue").value;
+  try {
+    await api("/tasks", json("POST", {
+      tenant_id: deal.tenant_id, title, deal_id: id,
+      due_at: due ? due + ":00" : null, assigned_to: deal.responsible || null
+    }));
+    $("#taskTitle").value = ""; $("#taskDue").value = "";
+    $("#err").textContent = "";
+    load();
+  } catch (e) { $("#err").textContent = e.message; }
+};
+
+$("#noteAdd").onclick = async () => {
+  const body = $("#noteBody").value.trim();
+  if (!body) { $("#err").textContent = "Пустое примечание"; return; }
+  try {
+    await api(`/deals/${id}/notes`, json("POST", {
+      tenant_id: deal.tenant_id, body, author: $("#noteAuthor").value.trim() || null
+    }));
+    $("#noteBody").value = "";
+    $("#err").textContent = "";
+    load();
+  } catch (e) { $("#err").textContent = e.message; }
+};
+
+$("#callAdd").onclick = async () => {
+  try {
+    await api(`/deals/${id}/calls`, json("POST", {
+      tenant_id: deal.tenant_id, direction: $("#callDir").value,
+      duration_sec: +$("#callDur").value || 0,
+      result: $("#callResult").value.trim() || null,
+      author: deal.responsible || null
+    }));
+    $("#callDur").value = ""; $("#callResult").value = "";
+    $("#err").textContent = "";
+    load();
+  } catch (e) { $("#err").textContent = e.message; }
+};
+
+// --- тур, туристы, договор -------------------------------------------------
+
+const numOrNull = v => { const n = parseFloat(String(v).replace(",", ".")); return isNaN(n) ? null : n; };
+const intOrNull = v => { const n = parseInt(String(v), 10); return isNaN(n) ? null : n; };
+const val = s => ($(s).value || "").trim() || null;
+
+async function loadTour() {
+  const d = await api(`/deals/${id}/tour`);
+  const t = d.tour || {};
+  $("#tOperator").innerHTML = '<option value="">туроператор…</option>' +
+    d.operators.map(o => `<option value="${o.id}"${o.id === t.operator_id ? " selected" : ""}>${esc(o.name)}</option>`).join("");
+  $("#tCompany").innerHTML = '<option value="">юрлицо…</option>' +
+    d.companies.map(c => `<option value="${c.id}"${c.id === t.company_id ? " selected" : ""}>${esc(c.short_name || c.full_name)}</option>`).join("");
+  $("#tNumber").value = t.deal_number || "";
+  $("#tCountry").value = t.country || "";
+  $("#tCity").value = t.departure_city || "";
+  $("#tFrom").value = t.date_from || "";
+  $("#tTo").value = t.date_to || "";
+  $("#tNights").value = t.nights ?? "";
+  $("#tHotel").value = t.hotel_info || "";
+  $("#tFlight").value = t.flight_info || "";
+  $("#tAdults").value = t.adults ?? 1;
+  $("#tChildren").value = t.children ?? 0;
+  $("#tPrice").value = t.tour_price ?? "";
+  $("#tInfo").value = t.info_service_price ?? "";
+  $("#tDeadline").value = t.payment_deadline || "";
+  $("#tServices").value = [t.extra_services, t.visa_info, t.insurance_note].filter(Boolean).join("; ");
+  $("#tTourists").value = (d.tourists || []).map(x =>
+    [x.fio, x.birth_date || "", x.passport || "", x.is_child ? "ребёнок" : ""].join("; ")).join("\n");
+  $("#tourState").textContent = t.deal_number ? "сохранён" : (d.tourists || []).length ? "туристы заполнены" : "не заполнен";
+}
+
+$("#tourSave").onclick = async () => {
+  const tourists = $("#tTourists").value.split("\n").map(l => l.trim()).filter(Boolean).map(l => {
+    const p = l.split(";").map(s => s.trim());
+    return {fio: p[0] || "", birth_date: p[1] || null, passport: p[2] || null,
+            is_child: /реб|дет|child/i.test(p[3] || "")};
+  });
+  try {
+    await api(`/deals/${id}/tour`, json("POST", {
+      operator_id: intOrNull($("#tOperator").value), company_id: intOrNull($("#tCompany").value),
+      deal_number: val("#tNumber"), country: val("#tCountry"), departure_city: val("#tCity"),
+      date_from: val("#tFrom"), date_to: val("#tTo"), nights: intOrNull($("#tNights").value),
+      hotel_info: val("#tHotel"), flight_info: val("#tFlight"),
+      adults: intOrNull($("#tAdults").value) ?? 1, children: intOrNull($("#tChildren").value) ?? 0,
+      tour_price: numOrNull($("#tPrice").value), info_service_price: numOrNull($("#tInfo").value),
+      payment_deadline: val("#tDeadline"), extra_services: val("#tServices"),
+      tourists
+    }));
+    $("#err").textContent = "";
+    loadTour();
+  } catch (e) { $("#err").textContent = e.message; }
+};
+
+async function loadContracts() {
+  const d = await api(`/deals/${id}/contracts`);
+  $("#contracts").innerHTML = d.items.map(c => `
+    <li><div><b>Договор № ${esc(c.number)}</b> от ${esc(c.doc_date || "")}</div>
+    <div class="muted">${esc(c.status)}${c.file_exists ? "" : " · файл потерян"}</div>
+    ${c.file_exists ? `<a href="/crm/api/contracts/${c.id}/file" target="_blank" style="font-size:12px">открыть PDF</a>` : ""}</li>`
+  ).join("") || '<li class="muted">договоров нет</li>';
+}
+
+async function renderContract(force) {
+  const r = await fetch("/crm/api/contracts/render", json("POST", {deal_id: id, force: !!force}));
+  if (!r.ok) {
+    const b = await r.json().catch(() => ({}));
+    const d = b.detail;
+    if (d && d.error && !force) {
+      if (confirm(d.error + (d.hint ? "\n" + d.hint : "") + "\n\nСобрать договор всё равно?")) return renderContract(true);
+      return;
+    }
+    throw new Error(typeof d === "string" ? d : (d && d.error) || ("HTTP " + r.status));
+  }
+  const blob = await r.blob();
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "Договор.pdf";
+  a.click();
+  loadContracts();
+}
+
+$("#contractBtn").onclick = async () => {
+  try { await renderContract(false); $("#err").textContent = ""; }
+  catch (e) { $("#err").textContent = e.message; }
+};
+
+load().then(() => { loadTour(); loadContracts(); }).catch(e => { $("#err").textContent = e.message; });
+
+</script>
+</body>
+</html>

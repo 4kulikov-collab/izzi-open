@@ -1,0 +1,660 @@
+{% extends "base.html" %}
+{#
+  Карточка отеля. Порядок блоков: крошки → шапка и теги → галерея → блок цены
+  (предложение + «включено в цену») → детали перелёта и «Номера и цены» → диаграмма цен →
+  где отель → об отеле → что рядом → отзывы → похожие → липкая полоса → окно заявки.
+
+  Контекст: hotel, photos, tags, price_data (объект PRICE или None), calendar (переключатели),
+  rev, notes, alternatives, utm, b2b (только сотруднику), noindex.
+  Блок цены полностью отрисован сервером и работает без скриптов: переключатели — форма GET,
+  даты и столбцы диаграммы — обычные ссылки. static/detail.js только переключает без перезагрузки.
+#}
+
+{# ─── Макросы ─────────────────────────────────────────────────────────── #}
+{%- macro pl(n, one, few, many) -%}
+{%- set n = n|int -%}{%- set a = n % 10 -%}{%- set b = n % 100 -%}
+{%- if a == 1 and b != 11 -%}{{ one }}{%- elif a >= 2 and a <= 4 and not (b >= 12 and b <= 14) -%}{{ few }}{%- else -%}{{ many }}{%- endif -%}
+{%- endmacro -%}
+
+{%- macro ico(d, size=18) -%}
+<svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">{{ d|safe }}</svg>
+{%- endmacro -%}
+
+{%- macro f1(v) -%}{{ ('%.1f'|format(v|float))|replace('.', ',') }}{%- endmacro -%}
+
+{%- macro bar(label, v) -%}
+{%- if v -%}
+<div class="rev__bar"><span>{{ label }}</span><i style="--v:{{ [[(v|float / 5 * 100)|round|int, 0]|max, 100]|min }}%"></i><b>{{ f1(v) }}</b></div>
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro said(items) -%}
+{%- if items -%}
+<p class="eyebrow">Из отзывов гостей</p>
+<ul class="acc__quotes">
+  {%- for it in items if it.text %}
+  <li>{{ it.text }}</li>
+  {%- endfor %}
+</ul>
+{%- endif -%}
+{%- endmacro -%}
+
+{# ─── Иконки (контур 1.5, только инлайн) ──────────────────────────────── #}
+{%- set I_SEA   = '<path d="M2 8c2.5 0 2.5 2 5 2s2.5-2 5-2 2.5 2 5 2 2.5-2 5-2M2 15c2.5 0 2.5 2 5 2s2.5-2 5-2 2.5 2 5 2 2.5-2 5-2"/>' -%}
+{%- set I_AIR   = '<path d="M21 3 3 10.5l7 2.5 2.5 7L21 3Z"/><path d="m10 13 4.5-4.5"/>' -%}
+{%- set I_PIN   = '<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.800 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/>' -%}
+{%- set I_NEXT  = '<path d="m9.500 6 6 6-6 6"/>' -%}
+{%- set I_PREV  = '<path d="m14.500 6-6 6 6 6"/>' -%}
+{%- set I_GO    = '<path d="M5 12h14m-5-5 5 5-5 5"/>' -%}
+{%- set I_CLOSE = '<path d="M6 6l12 12M18 6 6 18"/>' -%}
+{%- set I_ZOOM  = '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>' -%}
+{%- set I_PHOTO = '<path d="M4 6h16v12H4V6Z"/><path d="m4 15 4.500-4 4 3.500 2.500-2 5 4"/><circle cx="15.500" cy="9.500" r="1.250"/>' -%}
+{%- set I_SHARE = '<path d="M12 15V4m0 0L8 8m4-4 4 4M5 13v6h14v-6"/>' -%}
+{%- set I_DOWN  = '<path d="m6 9 6 6 6-6"/>' -%}
+
+{# ─── Подготовка данных ───────────────────────────────────────────────── #}
+{%- set base_url = (site_url or '').rstrip('/') -%}
+{%- set canon = base_url ~ '/hotel/' ~ hotel.slug -%}
+{%- set resort = hotel.region or hotel.city -%}
+{%- set stars = (hotel.stars|int) if hotel.stars else 0 -%}
+{%- set ph = (photos or [])[:12] -%}
+{%- set n_ph = ph|length -%}
+{%- set has_rev = rev and (rev.avg or rev.n) -%}
+
+{%- set P = price_data -%}
+{%- set C = calendar or {} -%}
+{%- if P -%}
+  {%- set day = P.d[P.date] -%}
+  {%- set cur = day[0] -%}
+  {%- set pmax = P.chart|map('last')|max -%}
+  {%- set pmin = P.chart|map('last')|min -%}
+  {%- set bst = namespace(iso='') -%}
+  {%- for iso, pr in P.chart -%}{%- if pr == pmin and not bst.iso -%}{%- set bst.iso = iso -%}{%- endif -%}{%- endfor -%}
+  {%- set len = namespace(label='') -%}
+  {%- for o in C.lengths or [] -%}{%- if o.value == P.nights -%}{%- set len.label = o.label -%}{%- endif -%}{%- endfor -%}
+  {%- set cheaper = (P.cheaper or {}).get(P.date) -%}
+  {# кнопки ближайших дат: первые пять по календарю и выбранная, если она дальше #}
+  {%- set near = namespace(list=[]) -%}
+  {%- for iso, pr in P.chart -%}
+    {%- if loop.index <= 5 or iso == P.date -%}{%- set near.list = near.list + [[iso, pr]] -%}{%- endif -%}
+  {%- endfor -%}
+  {# номера на выбранную дату: варианты уже отсортированы по цене, группируем по номеру #}
+  {%- set rg = namespace(order=[], map={}) -%}
+  {%- for it in day -%}
+    {%- if it.room not in rg.map -%}{%- set rg.order = rg.order + [it.room] -%}{%- set _ = rg.map.update({it.room: []}) -%}{%- endif -%}
+    {%- set _ = rg.map[it.room].append({'i': loop.index0, 'meal': it.meal, 'price': it.price}) -%}
+  {%- endfor -%}
+{%- endif -%}
+
+{%- macro href(iso) -%}/hotel/{{ hotel.slug }}?city={{ P.city|urlencode }}&amp;pax={{ P.pax|urlencode }}&amp;nights={{ P.nights }}&amp;date={{ iso }}#offer{%- endmacro -%}
+
+{# подпись предложения: курорт · N* · K км от аэропорта #}
+{%- set sub_parts = [] -%}
+{%- if resort %}{% set _ = sub_parts.append(resort) %}{% endif -%}
+{%- if stars %}{% set _ = sub_parts.append(stars ~ '*') %}{% endif -%}
+{%- if hotel.airport_km %}{% set _ = sub_parts.append((hotel.airport_km|num) ~ ' км от аэропорта') %}{% endif -%}
+
+{# цитаты гостей по темам #}
+{%- set nk = {} -%}
+{%- for n in notes or [] -%}{%- set _ = nk.update({n.key: n['items']}) -%}{%- endfor -%}
+
+{# JSON-LD: только то, что есть в данных #}
+{%- set addr = {'@type': 'PostalAddress'} -%}
+{%- if hotel.country %}{% set _ = addr.update({'addressCountry': hotel.country}) %}{% endif -%}
+{%- if hotel.region %}{% set _ = addr.update({'addressRegion': hotel.region}) %}{% endif -%}
+{%- set ld_hotel = {'@context': 'https://schema.org', '@type': 'Hotel', 'name': hotel.name, 'url': canon} -%}
+{%- if stars %}{% set _ = ld_hotel.update({'starRating': {'@type': 'Rating', 'ratingValue': stars}}) %}{% endif -%}
+{%- if hotel.country or hotel.region %}{% set _ = ld_hotel.update({'address': addr}) %}{% endif -%}
+{%- if n_ph %}{% set _ = ld_hotel.update({'image': ph[0]}) %}{% endif -%}
+{%- set ld_crumbs = {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
+  {'@type': 'ListItem', 'position': 1, 'name': 'Главная', 'item': base_url ~ '/'},
+  {'@type': 'ListItem', 'position': 2, 'name': 'Отели', 'item': base_url ~ '/hotels'},
+  {'@type': 'ListItem', 'position': 3, 'name': hotel.name, 'item': canon}
+]} -%}
+
+{% block title %}{{ hotel.name|pretty }}{% if stars %} {{ stars }}*{% endif %}{% if resort %} — {{ resort }}{% endif %}: тур с перелётом, цены по датам, фото и отзывы — {{ site_name }}{% endblock %}
+
+{% block meta %}
+<meta name="description" content="{{ hotel.name|pretty }}{% if stars %} {{ stars }}*{% endif %}{% if resort %}, {{ resort }}{% endif %}{% if hotel.country %}, {{ hotel.country }}{% endif %}: цены тура с перелётом по датам, номера и питание, фото и отзывы гостей. Заявка без оплаты на сайте.">
+{% if noindex %}<meta name="robots" content="noindex, follow">{% endif %}
+{% endblock %}
+
+{% block head %}
+{{ super() }}
+<link rel="canonical" href="{{ canon }}">
+<script type="application/ld+json">{{ ld_hotel|tojson }}</script>
+<script type="application/ld+json">{{ ld_crumbs|tojson }}</script>
+{% endblock %}
+
+{% block styles %}
+{{ super() }}
+<link rel="stylesheet" href="/theme/card.css">
+{% endblock %}
+
+{% block main %}
+
+<div class="wrap">
+  {# ═══ Крошки ═══ #}
+  <nav class="crumbs" aria-label="Хлебные крошки">
+    <a href="/">Главная</a><span aria-hidden="true">/</span>
+    <a href="/hotels">Отели</a><span aria-hidden="true">/</span>
+    {% if hotel.country %}<span>{{ hotel.country }}</span><span aria-hidden="true">/</span>{% endif %}
+    {% if resort %}<span>{{ resort }}</span><span aria-hidden="true">/</span>{% endif %}
+    <span aria-current="page">{{ hotel.name|pretty }}</span>
+  </nav>
+
+  {# ═══ Шапка: название, звёзды, оценка, теги ═══ #}
+  <header class="hhead">
+    <div class="hhead__lead">
+      <h1 class="hhead__title">{{ hotel.name|pretty }}{% if stars %} <span class="hhead__stars" role="img" aria-label="{{ stars }} {{ pl(stars, 'звезда', 'звезды', 'звёзд') }}">{{ '★' * stars }}</span>{% endif %}</h1>
+      {% if resort or hotel.country or hotel.sea %}
+      <p class="hhead__where">
+        {%- if resort %}{{ resort }}{% endif %}{% if resort and hotel.country %}, {% endif %}{% if hotel.country %}{{ hotel.country }}{% endif %}
+        {%- if hotel.sea %}{% if resort or hotel.country %} · {% endif %}до моря {{ hotel.sea|num }} м{% endif -%}
+      </p>
+      {% endif %}
+    </div>
+    {% if has_rev and rev.avg %}
+    <a class="hhead__score" href="#reviews">
+      <b>{{ f1(rev.avg) }}</b>
+      <span>из 5{% if rev.n %} · {{ rev.n }} {{ pl(rev.n, 'отзыв', 'отзыва', 'отзывов') }}{% endif %}</span>
+    </a>
+    {% elif hotel.rating %}
+    <p class="hhead__score">
+      <b>{{ f1(hotel.rating) }}</b>
+      <span>оценка гостей{% if hotel.reviews %} · {{ hotel.reviews|int }} {{ pl(hotel.reviews, 'отзыв', 'отзыва', 'отзывов') }}{% endif %}</span>
+    </p>
+    {% endif %}
+  </header>
+
+  {% with tag_items = tags, tag_active = none, tag_small = true %}{% include "hotels/_tags.html" %}{% endwith %}
+
+  {# ═══ Галерея ═══ #}
+  {% if n_ph %}
+  <div class="gal" data-gal>
+    <div class="gal__main">
+      <div class="gal__track" data-gal-track tabindex="0" role="group" aria-roledescription="карусель"
+           aria-label="Фотографии отеля {{ hotel.name|pretty }}. Стрелки влево и вправо листают, Enter открывает фото на весь экран">
+        {% for src in ph %}
+        <div class="gal__slide" data-i="{{ loop.index0 }}">
+          <img class="gal__img" src="{{ src }}" alt="{{ hotel.name|pretty }} — фото {{ loop.index }}"
+               {% if loop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async"
+               onerror="this.parentNode.hidden=true">
+        </div>
+        {% endfor %}
+      </div>
+      {% if n_ph > 1 %}
+      <button type="button" class="gal__arrow gal__arrow--prev" data-gal-prev aria-label="Предыдущее фото">{{ ico(I_PREV, 22) }}</button>
+      <button type="button" class="gal__arrow gal__arrow--next" data-gal-next aria-label="Следующее фото">{{ ico(I_NEXT, 22) }}</button>
+      {% endif %}
+      <button type="button" class="gal__zoom" data-gal-zoom aria-label="Открыть фото на весь экран">{{ ico(I_ZOOM, 20) }}</button>
+      <span class="gal__count" data-gal-count aria-live="polite">1 / {{ n_ph }}</span>
+    </div>
+
+    {% if n_ph > 1 %}
+    {# миниатюры: на телефоне 3 и «+N», с 900px — 5 и «+N» #}
+    <div class="gal__thumbs">
+      {% for src in ph[:6] %}
+        {% set i = loop.index %}
+        {% if i <= 5 or n_ph == 6 %}
+        <button type="button" class="gal__thumb{% if i == 1 %} is-on{% endif %}{% if i > 4 or (i == 4 and n_ph != 4) %} gal__thumb--d{% endif %}" data-i="{{ loop.index0 }}" aria-label="Показать фото {{ i }}">
+          <img src="{{ src }}" alt="" loading="lazy" decoding="async" onerror="this.parentNode.hidden=true">
+        </button>
+        {% endif %}
+        {% if i == 3 and n_ph > 4 %}
+        <button type="button" class="gal__more gal__more--m" data-i="3" aria-label="Открыть ещё {{ n_ph - 3 }} фото">
+          <img src="{{ ph[3] }}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true"><span>+{{ n_ph - 3 }}</span>
+        </button>
+        {% endif %}
+      {% endfor %}
+      {% if n_ph > 6 %}
+      <button type="button" class="gal__more gal__more--d" data-i="5" aria-label="Открыть ещё {{ n_ph - 5 }} фото">
+        <img src="{{ ph[5] }}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true"><span>+{{ n_ph - 5 }}</span>
+      </button>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {# показывается скриптом, если ни одно фото не загрузилось #}
+    <div class="gal__none" data-gal-none hidden>
+      {{ ico(I_PHOTO, 28) }}
+      <b>Фотографий этого отеля у нас пока нет</b>
+    </div>
+
+    <dialog class="gal__lb" data-lb aria-label="Фотографии отеля {{ hotel.name|pretty }}">
+      <img class="gal__lb-img" data-lb-img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="">
+      <button type="button" class="gal__lb-close" data-lb-close aria-label="Закрыть просмотр фото">{{ ico(I_CLOSE, 22) }}</button>
+      <button type="button" class="gal__arrow gal__arrow--prev" data-lb-prev aria-label="Предыдущее фото">{{ ico(I_PREV, 22) }}</button>
+      <button type="button" class="gal__arrow gal__arrow--next" data-lb-next aria-label="Следующее фото">{{ ico(I_NEXT, 22) }}</button>
+      <span class="gal__count" data-lb-count aria-live="polite"></span>
+    </dialog>
+  </div>
+  {% else %}
+  <div class="gal__none">
+    {{ ico(I_PHOTO, 28) }}
+    <b>Фотографий этого отеля у нас пока нет</b>
+  </div>
+  {% endif %}
+</div>
+
+{# ═══ Блок цены ═══ #}
+<section class="buy" id="offer" aria-labelledby="offer-h" data-buy
+         data-api="/api/price/{{ hotel.slug }}" data-path="/hotel/{{ hotel.slug }}" data-hotel="{{ hotel.name|pretty }}">
+  <div class="wrap">
+    <div class="buy__grid">
+
+      {# ─── Левая колонка: предложение ─── #}
+      <div class="buy__card">
+        <span class="buy__tag">Предложение</span>
+        <h2 class="buy__name" id="offer-h">{{ hotel.name|pretty }}</h2>
+        {% if sub_parts %}<p class="buy__sub">{{ sub_parts|join(' · ') }}</p>{% endif %}
+
+        {% if P %}
+        <form class="buy__pick" method="get" action="/hotel/{{ hotel.slug }}#offer" data-pick>
+          <label class="buy__sel">
+            <span>Вылет из</span>
+            <select name="city">
+              {% for o in C.cities %}<option value="{{ o.value }}"{% if o.value == P.city %} selected{% endif %}>{{ o.label }}</option>{% endfor %}
+            </select>
+          </label>
+          <label class="buy__sel">
+            <span>Туристы</span>
+            <select name="pax">
+              {% for o in C.groups %}<option value="{{ o.value }}"{% if o.value == P.pax %} selected{% endif %}>{{ o.label }}</option>{% endfor %}
+            </select>
+          </label>
+          <label class="buy__sel">
+            <span>В отеле</span>
+            <select name="nights">
+              {% for o in C.lengths %}<option value="{{ o.value }}"{% if o.value == P.nights %} selected{% endif %}>{{ o.label }}</option>{% endfor %}
+            </select>
+          </label>
+          {# без скриптов выбор применяется кнопкой; со скриптами она скрыта #}
+          <button class="btn btn--sm buy__apply" type="submit">Показать цены</button>
+        </form>
+
+        <p class="buy__cap">Ближайшие даты вылета</p>
+        <div class="buy__dates" data-dates>
+          {% for iso, pr in near.list %}
+          <a class="buy__date{% if iso == P.date %} is-on{% endif %}" href="{{ href(iso) }}" data-d="{{ iso }}" role="button"{% if iso == P.date %} aria-current="true"{% endif %}><b>{{ P.dates[iso] }}</b><i>{{ pr|rub }}</i></a>
+          {% endfor %}
+        </div>
+        {% if P.chart|length > near.list|length %}<p class="buy__hint"><a href="#price-chart">Все даты — на диаграмме цен</a></p>{% endif %}
+
+        <p class="buy__price" aria-live="polite"><b data-price>{{ cur.price|rub }}</b></p>
+        <p class="buy__note" data-note>{{ P.from_note }} · вылет {{ P.dates[P.date] }}</p>
+
+        <label class="buy__ins">
+          <input type="checkbox" data-ins>
+          <span><b>Страховка от невыезда — <span data-ins-sum>{{ P.ins|rub }}</span></b> на всю группу.
+            В цену тура не входит, оформляется по желанию; точную сумму подтверждает страховщик.</span>
+        </label>
+        <p class="buy__total" data-total aria-live="polite"></p>
+
+        <div class="buy__pay">
+          <p class="buy__pay-note"><b>Сегодня без оплаты.</b> Сначала подтверждаем цену и места, потом предоплата 20&nbsp;%, остальное — за 14&nbsp;дней до вылета.</p>
+          <div class="buy__acts">
+            <a class="btn btn--primary buy__cta" href="#lead" data-open-lead>Оставить заявку</a>
+            <button type="button" class="buy__share" data-share>{{ ico(I_SHARE, 18) }}<span data-share-text>Поделиться</span></button>
+          </div>
+        </div>
+
+        {% else %}
+        <p class="buy__price"><b>Цена по запросу</b></p>
+        <p class="buy__note">Проверенной цены на этот отель у нас сейчас нет, а показывать цифру без источника не будем. Оставьте заявку — запросим стоимость на ваши даты.</p>
+        <div class="buy__pay">
+          <p class="buy__pay-note"><b>Сегодня без оплаты.</b> Сначала подтверждаем цену и места, потом предоплата 20&nbsp;%, остальное — за 14&nbsp;дней до вылета.</p>
+          <div class="buy__acts">
+            <a class="btn btn--primary buy__cta" href="#lead" data-open-lead>Узнать цену</a>
+            <button type="button" class="buy__share" data-share>{{ ico(I_SHARE, 18) }}<span data-share-text>Поделиться</span></button>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+
+      {# ─── Правая колонка: включено в цену ─── #}
+      <div class="buy__card">
+        <p class="buy__cap buy__cap--head">Включено в цену</p>
+        {% if P %}
+        <ul class="buy__inc">
+          <li><i aria-hidden="true">✓</i><div><b>Перелёт туда и обратно включён</b><small data-flight-note>{% if cur.air %}{{ cur.air }} · {% endif %}время — в билете</small></div></li>
+          <li><i aria-hidden="true">✓</i><div><b data-room>{{ cur.room }}</b><small data-len>{{ len.label }}</small></div></li>
+          <li><i aria-hidden="true">✓</i><div><b data-meal>{{ cur.meal }}</b><small>по программе отеля</small></div></li>
+          <li><i aria-hidden="true">✓</i><div><b>Трансфер{% if hotel.airport_km %} {{ hotel.airport_km|num }} км{% endif %}</b><small>групповой, аэропорт — отель — аэропорт; индивидуальный — по запросу</small></div></li>
+        </ul>
+        {% else %}
+        <ul class="buy__inc">
+          <li><i aria-hidden="true">✓</i><div><b>Перелёт туда и обратно</b><small>рейс и время подтвердит менеджер</small></div></li>
+          <li><i aria-hidden="true">✓</i><div><b>Проживание в отеле</b><small>номер и питание подберём под ваш запрос</small></div></li>
+          <li><i aria-hidden="true">✓</i><div><b>Трансфер{% if hotel.airport_km %} {{ hotel.airport_km|num }} км{% endif %}</b><small>групповой, аэропорт — отель — аэропорт</small></div></li>
+        </ul>
+        {% endif %}
+        <p class="buy__fine">Визовый сбор, если он нужен, в цену не входит — сумму назовём до оплаты.</p>
+      </div>
+    </div>
+
+    {% if P %}
+    {# ─── Раскрыто: детали перелёта и номера ─── #}
+    <div class="buy__panes">
+      <div class="buy__pane">
+        <h3 class="buy__pane-h">Детали перелёта</h3>
+        <ol class="route">
+          <li><b>Отправление · <span data-tl-city>{{ P.city }}</span></b><small>вылет <span data-tl-date>{{ P.dates[P.date] }}</span>, время — в билете</small></li>
+          <li><b>Перелёт включён</b><small>рейс и время подтвердит менеджер</small></li>
+          <li><b>Прилёт{% if resort %} · {{ resort }}{% endif %}</b><small>трансфер до отеля включён</small></li>
+          <li><b>Возвращение</b><small>через <span data-len>{{ len.label }}</span>; обратный рейс подтвердит менеджер</small></li>
+        </ol>
+      </div>
+
+      <div class="buy__pane">
+        <h3 class="buy__pane-h">Номера и цены</h3>
+        <p class="rooms__note" data-rooms-note>Вариантов на {{ P.dates[P.date] }}: {{ day|length }}. Нажмите на номер, чтобы увидеть питание и цены.</p>
+        <div class="rooms" data-rooms>
+          {% for room in rg.order %}
+          {% set rows = rg.map[room] %}
+          <details class="rooms__row" name="rooms"{% if loop.first %} open{% endif %}>
+            <summary class="rooms__head"><span class="rooms__name">{{ room }}</span><span class="rooms__from">от {{ rows[0].price|rub }}</span>{{ ico(I_DOWN, 14) }}</summary>
+            <div class="rooms__body">
+              {% for r in rows %}
+              <button type="button" class="rooms__meal{% if r.i == 0 %} is-on{% endif %}" data-i="{{ r.i }}"{% if r.i == 0 %} aria-pressed="true"{% else %} aria-pressed="false"{% endif %}><span>{{ r.meal }}</span><b>{{ r.price|rub }}</b></button>
+              {% endfor %}
+            </div>
+          </details>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    {# ─── Диаграмма цен по датам ─── #}
+    <div class="pchart" id="price-chart">
+      <div class="pchart__head">
+        <h3 class="pchart__title">Цены по датам вылета</h3>
+        <span data-chart-sub>Вылет: {{ P.city }} · {{ P.from_note }}</span>
+      </div>
+      <div class="pchart__bars" data-bars>
+        {%- set mo = namespace(prev='') -%}
+        {% for iso, pr in P.chart %}
+        {%- set parts = P.dates[iso].split(' ') %}
+        <a class="pchart__bar{% if iso == P.date %} is-on{% endif %}{% if iso == bst.iso %} is-best{% endif %}" href="{{ href(iso) }}" data-d="{{ iso }}" role="button"
+           title="{{ P.dates[iso] }} — {{ pr|rub }}" aria-label="{{ P.dates[iso] }} — {{ pr|rub }}{% if iso == bst.iso %}, самая низкая цена{% endif %}"{% if iso == P.date %} aria-current="true"{% endif %}>
+          <i style="--h:{{ [(pr / pmax * 100)|round|int, 6]|max }}"></i><b>{{ parts[0] }}</b><small>{% if parts[1] != mo.prev %}{{ parts[1][:3] }}{% endif %}</small>
+        </a>
+        {%- set mo.prev = parts[1] %}
+        {% endfor %}
+      </div>
+      <div class="pchart__foot">
+        <span data-chart-best>Дешевле всего <b>{{ pmin|rub }}</b> — {{ P.dates[bst.iso] }}</span>
+        <span>Столбец — самая низкая цена на дату. Нажмите, чтобы пересчитать.</span>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+{# ═══ Где отель ═══ #}
+<section class="sec sec--line" aria-labelledby="geo-h">
+  <div class="wrap">
+    <div class="sec__head"><div><h2 class="sec__title" id="geo-h">Где отель</h2></div></div>
+    <div class="geo">
+      <div class="geo__map">
+        {{ ico(I_PIN, 28) }}
+        {% if hotel.lat and hotel.lon %}
+        <b>{{ hotel.lat }}, {{ hotel.lon }}</b>
+        <a href="https://yandex.ru/maps/?pt={{ hotel.lon }},{{ hotel.lat }}&amp;z=14&amp;l=map" target="_blank" rel="noopener nofollow">Открыть на карте</a>
+        {% else %}
+        <b>Точных координат отеля у нас нет</b>
+        <span>Поэтому карту не рисуем. Расположение уточнит менеджер.</span>
+        {% endif %}
+      </div>
+      <ul class="geo__facts">
+        {% if hotel.country %}<li><span>Страна</span><b>{{ hotel.country }}</b></li>{% endif %}
+        {% if resort %}<li><span>Курорт</span><b>{{ resort }}</b></li>{% endif %}
+        {% if hotel.sea %}<li><span>До моря</span><b>{{ hotel.sea|num }} м</b></li>{% endif %}
+        {% if hotel.airport_km %}<li><span>До аэропорта</span><b>{{ hotel.airport_km|num }} км</b></li>{% endif %}
+      </ul>
+    </div>
+  </div>
+</section>
+
+{# ═══ Об отеле ═══ #}
+<section class="sec sec--line" aria-labelledby="about-h">
+  <div class="wrap">
+    <div class="sec__head"><div><h2 class="sec__title" id="about-h">Об отеле</h2></div></div>
+    <div class="acc">
+      <details class="acc__item" open>
+        <summary class="acc__head"><span class="acc__title">Отель и номера</span><span class="acc__plus" aria-hidden="true"></span></summary>
+        <div class="acc__body">
+          {% if hotel.desc %}<p>{{ hotel.desc }}</p>{% else %}<p>Описания отеля у нас пока нет — расскажет менеджер.</p>{% endif %}
+          {% if hotel.rooms %}<p>В отеле <b>{{ hotel.rooms|num }} {{ pl(hotel.rooms, 'номер', 'номера', 'номеров') }}</b>{% if stars %}, категория — <b>{{ stars }}*</b>{% endif %}.</p>{% endif %}
+          {{ said(nk.get('room')) }}
+        </div>
+      </details>
+
+      {% if hotel.sea or nk.get('beach') or nk.get('pool') %}
+      <details class="acc__item">
+        <summary class="acc__head"><span class="acc__title">Пляж, море и бассейны</span><span class="acc__plus" aria-hidden="true"></span></summary>
+        <div class="acc__body">
+          {% if hotel.sea %}<p>До моря — <b>{{ hotel.sea|num }} м</b>.</p>{% endif %}
+          {{ said((nk.get('beach') or []) + (nk.get('pool') or [])) }}
+        </div>
+      </details>
+      {% endif %}
+
+      {% if hotel.meal or nk.get('rest') %}
+      <details class="acc__item">
+        <summary class="acc__head"><span class="acc__title">Питание</span><span class="acc__plus" aria-hidden="true"></span></summary>
+        <div class="acc__body">
+          {% if hotel.meal %}<p>Основной тип питания в турах: <b>{{ hotel.meal|meal }}</b>. Другие варианты и цены — в блоке «Номера и цены».</p>{% endif %}
+          {{ said(nk.get('rest')) }}
+        </div>
+      </details>
+      {% endif %}
+
+      {% if nk.get('kids') or nk.get('serv') %}
+      <details class="acc__item">
+        <summary class="acc__head"><span class="acc__title">Детям и сервис</span><span class="acc__plus" aria-hidden="true"></span></summary>
+        <div class="acc__body">
+          {{ said((nk.get('kids') or []) + (nk.get('serv') or [])) }}
+        </div>
+      </details>
+      {% endif %}
+
+      <details class="acc__item">
+        <summary class="acc__head"><span class="acc__title">Оплата и отмена</span><span class="acc__plus" aria-hidden="true"></span></summary>
+        <div class="acc__body">
+          <p>Заявка — это запрос, а не оплата: сегодня вы ничего не платите, на сайте оплаты нет. Сначала менеджер подтверждает цену и наличие мест.</p>
+          <p>Предоплата 20&nbsp;% — в течение 3 рабочих дней после подтверждения. Полная оплата — за 14 дней до вылета.</p>
+          <p>Отказаться от тура можно в любой момент: по ст.&nbsp;32 Закона о защите прав потребителей и Правилам реализации туристского продукта (ПП&nbsp;РФ №&nbsp;1852) вы оплачиваете только фактически понесённые расходы.</p>
+          <p>Проживание без перелёта («только отель») туром не является: ПП&nbsp;РФ №&nbsp;1852 на него не распространяется.</p>
+          <p>Скрытых сборов нет: итоговую сумму вы видите до оплаты.</p>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+{# ═══ Что рядом ═══ #}
+<section class="sec sec--line" aria-labelledby="near-h">
+  <div class="wrap">
+    <div class="sec__head"><div><h2 class="sec__title" id="near-h">Что рядом</h2></div></div>
+    {% if hotel.sea or hotel.airport_km %}
+    <ul class="near">
+      {% if hotel.sea %}<li>{{ ico(I_SEA, 22) }}<div><b>Море</b><span>{{ hotel.sea|num }} м от отеля</span></div></li>{% endif %}
+      {% if hotel.airport_km %}<li>{{ ico(I_AIR, 22) }}<div><b>Аэропорт</b><span>{{ hotel.airport_km|num }} км, трансфер включён в тур</span></div></li>{% endif %}
+    </ul>
+    <p class="near__note">О магазинах, аптеках и развлечениях поблизости проверенных данных у нас нет — спросите менеджера в заявке.</p>
+    {% else %}
+    <p class="near__note">Проверенных данных о том, что находится рядом с отелем, у нас пока нет. Спросите менеджера в заявке — уточним.</p>
+    {% endif %}
+  </div>
+</section>
+
+{# ═══ Отзывы ═══ #}
+<section class="sec sec--line" id="reviews" aria-labelledby="rev-h">
+  <div class="wrap">
+    <div class="sec__head"><div><h2 class="sec__title" id="rev-h">Отзывы</h2></div></div>
+    {% if has_rev %}
+    <div class="rev">
+      <div>
+        {% if rev.avg %}
+        <p class="rev__score">{{ f1(rev.avg) }}<span class="rev__of">/5</span>
+          {% if rev.n or rev.last %}
+          <small>
+            {%- if rev.n %}{{ rev.n }} {{ pl(rev.n, 'отзыв', 'отзыва', 'отзывов') }}{% endif %}
+            {%- if rev.n and rev.last %} · {% endif %}
+            {%- if rev.last %}последний — {{ rev.last|dt }}{% endif -%}
+          </small>
+          {% endif %}
+        </p>
+        {% elif rev.n %}
+        <p class="muted">{{ rev.n }} {{ pl(rev.n, 'отзыв', 'отзыва', 'отзывов') }}{% if rev.last %} · последний — {{ rev.last|dt }}{% endif %}</p>
+        {% endif %}
+        {% if rev.stale %}
+        <p class="note rev__stale">сводка за прошлые годы{% if rev.last_year %}, последний отзыв {{ rev.last_year }}{% endif %}</p>
+        {% endif %}
+      </div>
+      {% if rev.acomm or rev.serv or rev.food %}
+      <div class="rev__bars">
+        {{ bar('Размещение', rev.acomm) }}
+        {{ bar('Сервис', rev.serv) }}
+        {{ bar('Питание', rev.food) }}
+      </div>
+      {% endif %}
+      {% if notes %}
+      <div class="rev__quotes">
+        {% for n in notes[:4] %}
+        {% set q = n['items'][0] %}
+        {% if q and q.text %}
+        <blockquote class="rev__quote">
+          <p>{{ q.text|truncate(220, false, '…') }}</p>
+          <footer>{{ n.label }}</footer>
+        </blockquote>
+        {% endif %}
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+    {% else %}
+    <p class="near__note">Отзывов об этом отеле у нас пока нет. Оценку не придумываем — покажем, когда появятся настоящие.</p>
+    {% endif %}
+  </div>
+</section>
+
+{# ═══ B2B-слой: рендерится только сотруднику, в HTML туриста не попадает ═══ #}
+{% if b2b %}
+<aside class="b2b-only" aria-label="Данные для сотрудника">
+  <div class="wrap">
+    <div class="truth">
+      {% if b2b.operator %}<div class="truth__row"><span>Оператор</span><span class="truth__val">{{ b2b.operator }}</span></div>{% endif %}
+      {% if b2b.missing %}
+      <div class="truth__row"><span>Закупка</span><span class="truth__val">закупка не внесена</span></div>
+      {% else %}
+      {% if b2b.buy is defined and b2b.buy is not none %}<div class="truth__row"><span>Закупка</span><span class="truth__val">{{ b2b.buy|num }} EUR</span></div>{% endif %}
+      {% if b2b.commission is defined and b2b.commission is not none %}<div class="truth__row"><span>Комиссия{% if b2b.commission_pct is defined and b2b.commission_pct is not none %} · {{ b2b.commission_pct|num }}&nbsp;%{% endif %}</span><span class="truth__val">{{ b2b.commission|num }} EUR</span></div>{% endif %}
+      {% if b2b.markup_pct is defined and b2b.markup_pct is not none %}<div class="truth__row"><span>Наценка</span><span class="truth__val">{{ b2b.markup_pct|num }}&nbsp;%</span></div>{% endif %}
+      {% if b2b.margin is defined and b2b.margin is not none %}<div class="truth__row"><span>Маржа</span><span class="truth__val">{{ b2b.margin|num }} EUR</span></div>{% endif %}
+      {% if b2b.sale is defined and b2b.sale is not none %}<div class="truth__row"><span>Продажа</span><span class="truth__val">{{ b2b.sale|num }} EUR</span></div>{% endif %}
+      {% endif %}
+    </div>
+  </div>
+</aside>
+{% endif %}
+
+{# ═══ Похожие отели ═══ #}
+{% if alternatives %}
+<section class="alt" aria-labelledby="alt-h">
+  <div class="wrap">
+    <h2 class="alt__title" id="alt-h">Похожие отели</h2>
+    <div class="alt__strip">
+      {% for a in alternatives[:6] %}
+      {% set a_where = a.region or a.city %}
+      <a class="hcard" href="/hotel/{{ a.slug }}">
+        <span class="hcard__media">
+          <span class="hcard__ph" aria-hidden="true">{{ ico(I_PHOTO, 28) }}</span>
+          {% if a.photo %}<img class="hcard__img" src="{{ a.photo }}" alt="" loading="lazy" decoding="async" onerror="this.remove()">{% endif %}
+        </span>
+        <span class="hcard__body">
+          {% if a.stars %}<span class="hcard__stars" role="img" aria-label="{{ a.stars|int }} {{ pl(a.stars, 'звезда', 'звезды', 'звёзд') }}">{{ '★' * (a.stars|int) }}</span>{% endif %}
+          <h3 class="hcard__name">{{ a.name|pretty }}</h3>
+          {% if a_where or a.country %}<span class="hcard__where">{% if a_where %}{{ a_where }}{% endif %}{% if a_where and a.country %}, {% endif %}{% if a.country %}{{ a.country }}{% endif %}</span>{% endif %}
+          <span class="hcard__foot">
+            {% if a.price %}<span><span class="hcard__from">тур от</span><span class="hcard__price">{{ a.price|rub }}</span></span>{% else %}<span class="hcard__from">цена по запросу</span>{% endif %}
+            <span class="hcard__cta">Смотреть {{ ico(I_GO, 16) }}</span>
+          </span>
+        </span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{# ═══ Липкая полоса: только на телефоне ═══ #}
+<div class="dock" data-dock>
+  <div class="wrap dock__in">
+    <div class="dock__info">
+      {% if P %}
+      <b data-dock-price>{{ cur.price|rub }}</b>
+      <span data-dock-note>{{ P.from_note }} · вылет {{ P.dates[P.date] }}</span>
+      {% else %}
+      <b>Цена по запросу</b>
+      <span>заявка — это не оплата</span>
+      {% endif %}
+    </div>
+    <a class="btn btn--primary dock__cta" href="#lead" data-open-lead>Заявка</a>
+  </div>
+</div>
+
+{# ═══ Окно заявки. Без скриптов — обычная форма внизу страницы ═══ #}
+<dialog class="lead" id="lead" aria-labelledby="lead-h" data-lead>
+  <form class="lead__form" method="post" action="/lead" data-lead-form>
+    <button type="button" class="lead__close" data-lead-close aria-label="Закрыть окно заявки">{{ ico(I_CLOSE, 20) }}</button>
+    <h2 class="lead__title" id="lead-h">Заявка на тур</h2>
+    <p class="lead__ctx"><b>{{ hotel.name|pretty }}</b><span data-lead-ctx>{% if P %}{{ P.from_note }} · вылет {{ P.dates[P.date] }} · {{ cur.price|rub }}{% else %}цена по запросу{% endif %}</span></p>
+
+    <input type="hidden" name="hotel" value="{{ hotel.slug }}">
+    <input type="hidden" name="price" value="{% if P %}{{ cur.price }}{% endif %}">
+    <input type="hidden" name="dates" value="{% if P %}вылет {{ P.dates[P.date] }} · {{ P.from_note }} · вылет из: {{ P.city }}{% else %}цена по запросу{% endif %}">
+    <input type="hidden" name="page" value="{{ request.url.path }}">
+    <input type="hidden" name="source" value="otel-card">
+    {% for k, v in (utm or {}).items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+
+    <label class="field">
+      <span class="field__label">Имя</span>
+      <input class="field__input" type="text" name="name" autocomplete="name" required>
+    </label>
+    <label class="field">
+      <span class="field__label">Телефон</span>
+      <input class="field__input" type="tel" name="phone" autocomplete="tel" inputmode="tel" placeholder="+7" required>
+    </label>
+    <label class="field">
+      <span class="field__label">Комментарий</span>
+      <textarea class="field__input" name="comment" rows="2" placeholder="Другие даты, дети, пожелания к номеру"></textarea>
+    </label>
+    <label class="check">
+      <input type="checkbox" name="consent" value="1" required>
+      <span>Согласен на обработку персональных данных для связи по заявке</span>
+    </label>
+    <p class="lead__msg" data-lead-msg role="alert" hidden></p>
+    <button class="btn btn--primary btn--wide" type="submit">Отправить заявку</button>
+    <p class="lead__fine">Сегодня без оплаты: сначала подтвердим цену и места, ответим в рабочее время.</p>
+  </form>
+  <div class="lead__done" data-lead-done hidden>
+    <h2 class="lead__title">Заявка принята</h2>
+    <p>Менеджер проверит цену и наличие мест и свяжется с вами в рабочее время. Платить сейчас ничего не нужно.</p>
+    <button type="button" class="btn btn--primary btn--wide" data-lead-close>Хорошо</button>
+  </div>
+</dialog>
+
+{# Готовые данные блока цены: скрипт только переключает, сам ничего не считает на сервере и не склоняет #}
+{% if P %}
+<script type="application/json" id="price-data">{{ P|tojson }}</script>
+<script type="application/json" id="price-calendar">{{ C|tojson }}</script>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script src="/static/detail.js" defer></script>
+{% endblock %}

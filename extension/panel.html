@@ -1,0 +1,226 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<title>Подборка IzzI</title>
+<style>
+*{box-sizing:border-box}
+/* Один скролл вместо двух (владелец 25.11.2026): панель — колонка на всю высоту окна,
+   прокручивается только список, шапка и кнопки стоят на месте. */
+html{height:100%}
+body{margin:0;width:100%;min-width:372px;max-width:100vw;height:100%;max-height:100vh;overflow:hidden;
+  display:flex;flex-direction:column;
+  font:12px/1.4 -apple-system,"Segoe UI",Roboto,sans-serif;color:#16202a;background:#fff}
+body > header,body > #petbar,body > #cab,body > .field,body > .actions,body > #out,
+body > #lockbar,body > #total{flex:0 0 auto}
+/* у #list тоже data-gate — общее правило его не должно придавливать, иначе список не сжимается */
+body > .list{flex:1 1 auto;min-height:0}
+header{padding:10px 12px 7px;border-bottom:1px solid #eef2f6}
+h1{margin:0;font-size:13.5px;display:flex;align-items:center;gap:8px}
+.count{background:#fff1e9;color:#c2410c;font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px}
+.sub{color:#7b8794;font-size:10.5px;margin-top:3px}
+.list{flex:1 1 auto;min-height:0;padding:0 6px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin}
+.list::-webkit-scrollbar{width:8px}
+.list::-webkit-scrollbar-thumb{background:#dde5ec;border-radius:8px}
+.list::-webkit-scrollbar-track{background:transparent}
+#list .row{display:grid;grid-template-columns:52px minmax(0,1fr) auto 14px;align-items:start;gap:7px;padding:7px 6px;border-bottom:1px solid #f1f5f9}
+.thumb{width:52px;height:52px;border:1px solid #e2e8f0;border-radius:7px;background:#edf1f5;overflow:hidden}
+.thumb.noimg{position:relative;background:#edf1f5}
+.thumb.noimg::before,.thumb.noimg::after{content:"";position:absolute;left:50%;top:50%;width:24px;height:1px;background:#b6c2cf;transform:translate(-50%,-50%) rotate(45deg)}
+.thumb.noimg::after{transform:translate(-50%,-50%) rotate(-45deg)}
+.thumb img{display:block;width:100%;height:100%;object-fit:cover}
+.info{min-width:0}
+.n{display:inline;color:#16202a;font-weight:600;font-size:11.5px;line-height:1.3;text-decoration:none;overflow-wrap:anywhere}
+.n:hover{text-decoration:underline}
+.desc{color:#7b8794;font-size:10.5px;line-height:1.3;margin-top:3px;overflow-wrap:anywhere}
+.m{color:#7b8794;font-size:10.5px;margin-top:3px}
+.fl{color:#0f5c8a;font-size:10.5px;line-height:1.35;margin-top:3px;overflow-wrap:anywhere}
+.p{white-space:nowrap;font-weight:700;color:#0f8a5f;font-size:11.5px;text-align:right}
+.p small{display:block;font-weight:500;color:#94a3b8;font-size:9.5px;text-decoration:line-through}
+.x{width:16px;height:20px;border:0;background:none;color:#b6c2cf;font-size:15px;cursor:pointer;padding:0;line-height:20px}
+.x:hover{color:#ef4444}
+.empty{color:#7b8794;padding:16px 10px;font-size:12px}
+.field{display:flex;align-items:center;gap:6px;padding:6px 12px;border-top:1px solid #eef2f6}
+.field label{color:#5a6773;font-size:11px;min-width:70px}
+.field .hint{color:#94a3b8;font-size:10.5px;margin-left:auto}
+input[type=number],input[type=text],input[type=password]{padding:6px 8px;border:1px solid #dbe4ec;border-radius:8px;font-size:12.5px;color:#16202a}
+input[type=password]{flex:1;min-width:0;letter-spacing:.5px}
+input[type=number]{width:58px}
+input[type=text]{flex:1;min-width:0}
+.field.cut{gap:10px}
+.cutbox{display:flex;align-items:center;gap:7px;margin-left:auto}
+.cutbox .pct{color:#8b96a1;font-size:11.5px;font-weight:600}
+.cutbox input[type=number]{width:52px;text-align:center;font-weight:600}
+.cutbox input[type=number]:disabled{background:#f4f7fa;color:#a9b4bf}
+.sw{position:relative;width:42px;height:24px;flex:0 0 42px;margin-left:2px}
+.sw input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer;z-index:2}
+.sw i{position:absolute;inset:0;border-radius:999px;background:#dfe6ec;transition:background .18s ease}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;
+  background:#fff;box-shadow:0 1px 3px rgba(16,32,48,.28);transition:transform .18s ease}
+.sw input:checked + i{background:linear-gradient(92deg,#ff5a3c,#ff9f1c)}
+.sw input:checked + i::after{transform:translateX(18px)}
+.sw input:focus-visible + i{box-shadow:0 0 0 3px rgba(255,122,69,.25)}
+/* Настройки доступа свёрнуты: список отелей — главное в панели, а ключ с адресом
+   нужны раз в месяц. Открывается само, если ключа нет. */
+.adv{border-top:1px solid #eef2f6}
+.adv > summary{display:flex;align-items:center;gap:8px;padding:8px 12px;cursor:pointer;
+  font-size:11.5px;color:#0f5c8a;font-weight:600;list-style:none}
+.adv > summary::-webkit-details-marker{display:none}
+.adv > summary::before{content:"›";display:inline-block;font-size:14px;line-height:1;
+  transition:transform .16s ease;color:#8b96a1}
+.adv[open] > summary::before{transform:rotate(90deg)}
+.adv .sumhint{margin-left:auto;color:#94a3b8;font-weight:500;font-size:10.5px}
+.adv .sumhint.ok{color:#0f8a5f}
+.adv .sumhint.bad{color:#dc2626}
+.keyfield{display:block;padding:10px 12px 12px}
+.keyfield label{display:block;margin-bottom:5px;color:#5a6773;font-size:11px;min-width:0}
+.keybox{display:flex;gap:6px;align-items:center}
+.keybox input{flex:1 1 auto;min-width:0;width:100%;letter-spacing:0;font-size:13px;padding:8px 10px}
+.keybox .act{flex:0 0 auto;padding:7px 10px;font-size:12.5px}
+.keyfoot{display:flex;align-items:center;gap:8px;margin-top:7px}
+.keyfoot .hint{color:#94a3b8;font-size:10.5px;flex:1 1 auto;margin-left:0;line-height:1.3}
+.keyfoot .act{flex:0 0 auto;padding:6px 11px;font-size:11.5px}
+#total{font-size:11px;color:#5a6773;padding:6px 12px 2px}
+.actions{display:flex;gap:8px;padding:10px 16px 12px}
+button.act{flex:1;padding:11px;border-radius:10px;border:1px solid #dbe4ec;background:#fff;font-weight:700;font-size:12.5px;cursor:pointer;color:#16202a}
+button.act:disabled{opacity:.55;cursor:default}
+button.primary{background:linear-gradient(92deg,#ff5a3c,#ff9f1c);border:0;color:#fff}
+#out{padding:0 16px 12px;font-size:11.5px;color:#0f8a5f;word-break:break-all;display:none}
+#out.err{color:#dc2626}
+#out a{color:#c2410c;font-weight:700}
+#out .ok{font-weight:700;margin-bottom:4px}
+#open{display:none;margin-top:8px;padding:9px;width:100%;border:0;border-radius:9px;background:#16202a;color:#fff;font-weight:700;font-size:12px;cursor:pointer}
+
+/* ---- питомец IzzI: живой, внутри панели ---- */
+#petbar{display:flex;align-items:center;gap:8px;padding:3px 10px 4px;border-bottom:1px solid #eef2f6;background:linear-gradient(180deg,#fffaf6,#fff)}
+#pet{width:76px;height:60px;flex:0 0 76px;position:relative;cursor:pointer}
+#pet::after{content:"";position:absolute;z-index:0;left:12px;right:10px;bottom:3px;height:6px;border-radius:50%;background:radial-gradient(ellipse,rgba(38,50,56,.18),rgba(38,50,56,0) 70%)}
+#pet img{display:block;position:relative;z-index:1;height:60px;width:auto;max-width:76px;object-fit:contain;margin:0 auto;transform-origin:50% 88%;animation:pet-breathe 3.1s ease-in-out infinite}
+#pet[data-mood="happy"] img{animation:pet-hop .64s ease-in-out 1}
+#pet[data-mood="sad"] img{animation:pet-sad 4.4s ease-in-out infinite}
+#pet[data-mood="working"] img{animation:pet-working 1.8s ease-in-out infinite}
+#pet[data-mood="think"] img{animation:pet-working 2.4s ease-in-out infinite}
+#pet[data-mood="surprise"] img{animation:pet-hop .7s ease-in-out 1}
+#pet[data-mood="sleep"] img{animation:pet-sleep 4s ease-in-out infinite}
+@keyframes pet-sleep{0%,100%{transform:translateY(2px) rotate(-3deg) scale(.99)}50%{transform:translateY(4px) rotate(-4deg) scale(.985)}}
+#petbubble{position:relative;z-index:2;flex:1;min-width:0;min-height:14px;font-size:10.5px;line-height:1.35;color:#5a6773;overflow-wrap:break-word;transition:opacity .25s}
+#petbubble.strong{color:#16202a;font-weight:600}
+@keyframes pet-breathe{0%,100%{transform:translateY(1px) rotate(-.5deg) scale(1)}50%{transform:translateY(-3px) rotate(.5deg) scale(1.012)}}
+@keyframes pet-hop{0%,100%{transform:translateY(0) rotate(0)}42%{transform:translateY(-9px) rotate(2deg)}72%{transform:translateY(1px) rotate(-1deg)}}
+@keyframes pet-sad{0%,100%{transform:translateY(3px) rotate(-5deg) scale(.99)}50%{transform:translateY(0) rotate(-4deg) scale(1.005)}}
+@keyframes pet-working{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-2px) rotate(2deg)}}
+@media (prefers-reduced-motion:reduce){#pet img{animation:none}}
+/* питомец ушёл гулять по странице: в панели пустое место, а не второй такой же */
+body.pet-away #petimg{display:none}
+body.pet-away #pet::after{display:none}
+/* полутень вместо пустого места: видно, что питомец есть, но он «не здесь» */
+/* #pet img (1,0,1) перебивал #petshadow (1,0,0) — полутень висела под питомцем всегда.
+   Держим тень скрытой селектором #pet #petshadow и показываем только когда питомец ушёл. */
+#pet #petshadow{display:none;position:relative;z-index:1;height:60px;width:auto;max-width:76px;object-fit:contain;margin:0 auto;transform:translateY(1px) scale(.97);filter:brightness(.45) saturate(.3) opacity(.4) blur(.5px)}
+body.pet-away #pet #petshadow{display:block}
+body.pet-away #pet{background:none}
+body.pet-away #pet::before{display:none}
+/* Замок: до подтверждения ключа уровня менеджера человек не видит ни данных, ни наценки, ни питомца */
+body.locked [data-gate]{display:none!important}
+#lockbar{display:none;margin:10px 16px;padding:12px 14px;border-radius:12px;background:#fff5e6;
+  border:1px solid #f0c58d;font-size:12.5px;line-height:1.45;color:#7a4a00}
+body.locked #lockbar{display:block}
+
+/* Широкое окно (1000px): те же строки, но свободнее и с шапкой колонок.
+   В поп-апе 372px шапка не нужна — там каждая строка в две строки текста. */
+.thead{display:none}
+@media (min-width:760px){
+  .thead{display:grid;grid-template-columns:64px minmax(0,1fr) auto 16px;gap:9px;align-items:center;
+    padding:7px 6px;border-bottom:1px solid #eef2f6;color:#94a3b8;font-size:10px;font-weight:700;
+    letter-spacing:.06em;text-transform:uppercase}
+  .thead span:nth-child(3){text-align:right}
+  body{overflow-y:auto}
+  body > .list{min-height:240px}
+  #list .row{grid-template-columns:64px minmax(0,1fr) auto 16px;gap:9px;padding:9px 6px}
+  .thumb{width:64px;height:64px}
+  .n{font-size:12.5px}
+  .desc,.m,.fl{font-size:11.5px}
+  .p{font-size:12.5px}
+  .p small{font-size:10.5px}
+  header{padding:12px 16px 9px}
+  h1{font-size:14.5px}
+  .actions{padding:12px 16px 14px}
+  button.act{font-size:13px}
+}
+</style></head><body>
+<header>
+  <h1>Подборка IzzI <span class="count" id="count">0</span></h1>
+  <div class="sub">Отметьте туры на странице оператора — соберём ссылку для туриста</div>
+</header>
+
+<div id="lockbar"><b>Доступ закрыт.</b> Собранные туры, наценка и Иззи открываются с уровня
+  менеджера. Вставьте ключ доступа ниже — его выдаёт руководитель.</div>
+
+<div id="petbar" data-gate>
+  <div id="pet" data-mood="idle" title="Иззи. Двойной клик — сядет на месте">
+    <img id="petimg" src="pets/dragon-1-sit.png" alt="Иззи" draggable="false">
+    <img id="petshadow" src="pets/dragon-1-sit.png" alt="" draggable="false" aria-hidden="true">
+  </div>
+  <div id="petbubble">Привет! Отметь туры — соберу подборку</div>
+  <button id="petout" title="Выпустить питомца гулять по странице оператора"
+    style="flex:0 0 auto;padding:5px 8px;font-size:11px;border-radius:8px;border:1px solid #cfe0e6;background:#eef4f7;color:#123f48;cursor:pointer">Гулять</button>
+</div>
+
+
+<div class="thead" data-gate><span></span><span>Отель и перелёт</span><span>Цена</span><span></span></div>
+<div class="list" id="list" data-gate></div>
+<div id="total" data-gate></div>
+
+<div id="cab" data-gate style="display:flex;gap:8px;padding:10px 16px 0;flex-wrap:wrap">
+  <a href="lists.html" target="_blank" style="flex:1;text-align:center;padding:8px 10px;border-radius:10px;background:#123f48;color:#fff;font-size:12px;font-weight:600">Подборки</a>
+  <a href="kabinet.html" target="_blank" style="flex:1;text-align:center;padding:8px 10px;border-radius:10px;background:#eef4f7;color:#123f48;font-size:12px;font-weight:600">Кабинет</a>
+  <a href="manager.html" target="_blank" style="flex:1;text-align:center;padding:8px 10px;border-radius:10px;background:#eef4f7;color:#123f48;font-size:12px;font-weight:600">Моя страница</a>
+</div>
+
+<div class="field cut" data-gate>
+  <label for="markup">Наценка</label>
+  <div class="cutbox">
+    <input type="number" id="markup" value="6" min="0" max="10" step="1" aria-label="Наценка в процентах">
+    <span class="pct">%</span>
+    <label class="sw" title="Включить или выключить наценку">
+      <input type="checkbox" id="cut" checked aria-label="Наценка включена">
+      <i></i>
+    </label>
+  </div>
+</div>
+
+<details id="adv" class="adv" data-gate>
+  <summary>Настройки доступа<span class="sumhint" id="sumhint">ключ и адрес платформы</span></summary>
+  <div class="field"><label for="api">Адрес платформы</label>
+    <input type="text" id="api" value="https://izzitravel.ru" spellcheck="false"></div>
+
+  <div class="field keyfield">
+  <label for="key">Ключ доступа</label>
+  <div class="keybox">
+    <input type="password" id="key" placeholder="izzi_…" spellcheck="false" autocomplete="off">
+    <button class="act" id="eye" title="Показать или скрыть ключ" aria-label="Показать ключ"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg></button>
+    <button class="act" id="copykey" title="Скопировать ключ" aria-label="Скопировать ключ"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 5.5A2.5 2.5 0 0 0 12.5 3H6.5A2.5 2.5 0 0 0 4 5.5v6A2.5 2.5 0 0 0 6.5 14"/></svg></button>
+  </div>
+    <div class="keyfoot">
+      <span class="hint" id="keystext">без ключа подборка не собирается</span>
+      <button class="act" id="checkkey">Проверить</button>
+    </div>
+  </div>
+</details>
+
+<div class="actions" data-gate>
+  <button class="act" id="clear">Очистить</button>
+  <button class="act primary" id="build">Собрать подборку</button>
+</div>
+
+<div id="out" data-gate></div>
+<div data-gate style="padding:0 16px 14px"><button id="open">Открыть подборку</button></div>
+
+<!-- Если на чужом сайте вместо отеля читается ерунда, менеджер жмёт эту кнопку:
+     панель забирает образец строки со страницы и показывает текст для пересылки. -->
+<div data-gate style="padding:0 16px 14px;border-top:1px solid #eef2f6">
+  <button id="sample" style="font-size:12px">Взять образец строки</button>
+  <textarea id="sampletext" readonly spellcheck="false"
+    style="display:none;width:100%;height:120px;margin-top:8px;font:11px/1.4 monospace;white-space:pre-wrap"></textarea>
+  <div class="hint" id="samplehint" style="margin-left:0"></div>
+</div>
+
+<script src="panel.js"></script>
+</body></html>

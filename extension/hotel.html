@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Amwaj Beach Club Abu Soma — IzzI</title>
+<link rel="stylesheet" href="shared/app.css">
+<style>
+  .hero{display:grid;grid-template-columns:1.4fr 1fr;gap:14px;margin-bottom:14px}
+  .hero .thumb{height:300px;border-radius:14px}
+  .facts{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:14px}
+  .facts div{padding:8px 0;border-bottom:1px solid var(--line)}
+  .facts span{color:var(--muted)}
+  .buy{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:12px}
+  .reviews{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:900px){.hero,.reviews{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="nav"></div>
+<div class="wrap">
+
+  <div class="sub" style="margin-bottom:6px">Египет · Абу-Сома · 5 звёзд</div>
+  <h1>Amwaj Beach Club Abu Soma</h1>
+  <div class="sub">Первый линии, свой риф, аквапарк рядом с семейным корпусом</div>
+
+  <div class="hero" style="margin-top:14px">
+    <div class="thumb" id="photo"></div>
+    <div class="card">
+      <div class="price" id="price"></div>
+      <div class="sub" id="pricesub">2 взрослых, 7 ночей · вылет из Самары</div>
+      <div class="facts" style="margin-top:12px">
+        <div><span>Пляж</span><br>песок, вход по пологому</div>
+        <div><span>Питание</span><br>всё включено</div>
+        <div><span>Бассейны</span><br>три, с подогревом зимой</div>
+        <div><span>До аэропорта</span><br>40 минут</div>
+      </div>
+      <div class="buy">
+        <button class="btn primary">Хочу туда</button>
+        <span class="sub">Менеджер подберёт даты и подтвердит цену</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid g2">
+    <div class="card">
+      <h2 style="margin-top:0">Кому подойдёт</h2>
+      <p class="sub" style="margin:0">Семьям с детьми — аквапарк и пологий вход в море; тем, кто едет за рифом и спокойными вечерами.
+      Кому нужны рестораны и ночная жизнь — лучше смотреть отели в Хургаде.</p>
+    </div>
+    <div class="card">
+      <h2 style="margin-top:0">Что гости отмечают</h2>
+      <p class="sub" style="margin:0">Чистый пляж и риф у берега, приветливый персонал, просторные семейные номера.
+      Отзывы про кухню — смешанные, вечером выбор блюд скромнее.</p>
+    </div>
+  </div>
+
+  <div class="b2b-only" id="b2bBlock" style="margin-top:14px">
+    <div class="b2b">
+      <h3>Внутреннее: оценка отеля и как продавать</h3>
+      <div class="sub">Инспекция TravelHub63, ноябрь 2026 · на витрину не идёт</div>
+      <div class="split">
+        <div class="box"><b>Оценка</b>5 из 10. Крепкая четвёрка по сервису, пятёрка — только по территории и рифу.</div>
+        <div class="box bad"><b>Что не так</b>Браслет снимают после 10:00 — завтрака в день вылета нет. Мини-бар платный. Вход в море с пирса.</div>
+        <div class="box bad"><b>Кому не продавать</b>Просят рестораны, бары и вечернюю жизнь — вернутся недовольными.</div>
+        <div class="box"><b>Кому продавать взамен</b>Семьи с детьми 4–10 лет, пары за рифом, те, кто не выходит из отеля.</div>
+      </div>
+      <div class="stamp" id="stamp"></div>
+    </div>
+  </div>
+
+  <div class="stamp" id="stamp2" style="margin-top:12px"></div>
+</div>
+
+<script src="shared/store.js"></script>
+<script>
+(async () => {
+  await IZZI.init();
+  const st = await IZZI.state();
+  const h = IZZI.hotel(401);
+  document.getElementById("photo").style.backgroundImage = `url(${IZZI.photo(h)})`;
+  document.getElementById("price").textContent = IZZI.money(h.price);
+  document.getElementById("stamp").textContent = st.profile.manager + " · " + st.profile.office;
+
+  const box = document.getElementById("nav");
+  const manager = IZZI.isManager(st.access);
+  const eyeOn = await IZZI.eye();
+  box.innerHTML = `<div class="top"><div class="in">
+      <div class="brand">TravelHub63</div>
+      <div class="tabs"><a href="hotel.html" class="on">Отель</a><a href="collection.html?id=c1">Подборка</a><a href="lists.html">Подборки</a></div>
+      ${manager ? `<button class="eye show ${eyeOn ? "on" : ""}" id="eyeBtn">${eyeOn ? "Скрыть внутреннее" : "Показать внутреннее"}</button>` : ""}
+    </div></div>`;
+  await IZZI.applyEye();
+
+  const btn = document.getElementById("eyeBtn");
+  if (btn) btn.onclick = async () => {
+    const on = !(await IZZI.eye());
+    await IZZI.setEye(on);
+    btn.classList.toggle("on", on);
+    btn.textContent = on ? "Скрыть внутреннее" : "Показать внутреннее";
+  };
+  if (!manager) document.getElementById("stamp2").textContent = "";
+})();
+</script>
+</body>
+</html>

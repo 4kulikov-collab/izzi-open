@@ -1,0 +1,57 @@
+/* Галочка «в подборку» у строки результата. Позиционируется в ячейке таблицы или поверх карточки. */
+.izzi-pick{
+  display:inline-flex;align-items:center;gap:6px;
+  background:#fff;border:1px solid #dbe4ec;border-radius:999px;padding:5px 10px;
+  box-shadow:0 4px 12px rgba(16,32,48,.12);cursor:pointer;
+  font:12px/1 -apple-system,"Segoe UI",Roboto,sans-serif;color:#5a6773;
+  user-select:none;white-space:nowrap;z-index:9999;
+}
+.izzi-pick:hover{border-color:#ff7a45;color:#16202a}
+/* Галочка «в подборку»: своя, аккуратная — владелец просил эстетичную, рядом с ценой и процентом */
+.izzi-pick input[type=checkbox],.izzi-pick input:not([type]){
+  appearance:none;-webkit-appearance:none;margin:0;width:20px;height:20px;flex:0 0 20px;
+  border:1.5px solid #cbd6e0;border-radius:7px;background:#fff;position:relative;cursor:pointer;
+  transition:background .18s ease,border-color .18s ease,transform .12s ease,box-shadow .18s ease;
+}
+.izzi-pick input[type=checkbox]:hover{border-color:#ff8a55;background:#fffaf7}
+.izzi-pick input[type=checkbox]:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(255,122,69,.22)}
+.izzi-pick input[type=checkbox]:checked{
+  background:linear-gradient(135deg,#ff5a3c,#ff9f1c);border-color:transparent;
+  box-shadow:0 2px 7px rgba(255,90,60,.32);
+}
+.izzi-pick input[type=checkbox]:checked::after{
+  content:"";position:absolute;left:6.5px;top:2.5px;width:5px;height:10px;
+  border:solid #fff;border-width:0 2px 2px 0;transform:rotate(40deg);
+  animation:izzi-tick .18s cubic-bezier(.2,.8,.3,1.1) both;
+}
+.izzi-pick input[type=checkbox]:active{transform:scale(.92)}
+@keyframes izzi-tick{from{transform:rotate(40deg) scale(.4);opacity:0}to{transform:rotate(40deg) scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.izzi-pick input::after{animation:none}}
+.izzi-pick.on{border-color:#ff7a45;background:#fff6ef;color:#16202a;font-weight:600}
+.izzi-pick.on .izzi-cap{color:#c2410c}
+
+/* карточка (не таблица): вешаем поверх правого верхнего угла */
+article .izzi-pick,
+.tour-card .izzi-pick,
+.tour-item .izzi-pick,
+.result-row .izzi-pick,
+.search-result-item .izzi-pick,
+.hotel-card .izzi-pick{
+  position:absolute;top:8px;right:8px;
+}
+
+/* таблица: отдельная ячейка, чтобы не ломать <tr> */
+td.izzi-pick-cell{width:1%;white-space:nowrap;vertical-align:middle}
+/* Фон не задаём: на строке оператора он розовый/зелёный — ячейка должна наследовать цвет строки */
+td.izzi-pick-cell{width:44px;min-width:44px;max-width:44px;padding:0 !important;text-align:center;vertical-align:middle !important}
+td.izzi-pick-cell .izzi-pick,td.izzi-pick-cell .izzi-pick.on,td.izzi-pick-cell .izzi-pick:hover{
+  position:static;display:flex;align-items:center;justify-content:center;margin:0 auto;gap:0;
+  background:transparent !important;border:0 !important;box-shadow:none !important;padding:2px 0 !important}
+td.izzi-pick-host .izzi-pick{display:flex;justify-content:flex-start;margin-top:5px;background:transparent !important;border:0 !important;box-shadow:none !important;padding:0 !important;gap:0}
+td.izzi-pick-host .izzi-cap{display:none}
+td.izzi-pick-cell .izzi-cap{display:none}
+td.izzi-pick-cell:not(:empty){padding:6px 4px !important}
+td.izzi-pick-cell .izzi-pick input[type=checkbox]{width:22px;height:22px;flex:0 0 22px;border-radius:8px}
+td.izzi-pick-cell .izzi-pick input[type=checkbox]:checked::after{left:7px;top:3px}
+td.izzi-pick-cell .izzi-pick:hover{border-color:#ff7a45;background:#fff}
+td.izzi-pick-cell .izzi-pick.on{background:#fff6ef;border-color:#ff7a45}

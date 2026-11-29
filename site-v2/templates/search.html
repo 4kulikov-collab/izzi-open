@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+
+{% set is_live = tab and tab.status == 'live' %}
+{% set live_tabs = tabs|selectattr('status', 'equalto', 'live')|list %}
+{# адрес вкладки или выдачи: сохраняет выбранные фильтры, кроме ключей из drop #}
+{% macro tab_url(key, drop=[]) -%}
+/search?tab={{ key|urlencode }}{% for k in ['q', 'date', 'pax', 'country', 'region', 'tag', 'city', 'nights', 'date_from', 'stars', 'price_max', 'sea_max'] if k not in drop and params.get(k) %}&{{ k }}={{ params[k]|string|urlencode }}{% endfor %}
+{%- endmacro %}
+
+{% block title %}{{ tab.title if tab and tab.title else 'Поиск' }} — {{ site_name }}{% endblock %}
+
+{% block meta %}
+{% if noindex %}<meta name="robots" content="noindex,follow">{% endif %}
+{% endblock %}
+
+{% block main %}
+<div class="wrap">
+  <header class="sec sec--tight">
+    <h1 class="sec__title">{{ tab.title if tab and tab.title else 'Поиск' }}</h1>
+  </header>
+
+  {# ── вкладки продукта: все — ссылки, фильтры едут вместе с переходом ── #}
+  <nav class="find__tabs find__tabs--page" aria-label="Что ищем">
+    {% for t in tabs %}
+    <a class="find__tab{% if tab and t.key == tab.key %} is-on{% endif %}"
+       href="{{ t.href if t.href else tab_url(t.key) }}"
+       {%- if tab and t.key == tab.key %} aria-current="page"{% endif %}>
+      <span>{{ t.title }}</span>
+      {% if t.status != 'live' %}<span class="find__tab-badge">по заявке</span>
+      {% elif t.badge %}<span class="find__tab-badge">{{ t.badge }}</span>{% endif %}
+    </a>
+    {% endfor %}
+  </nav>
+
+  {% if is_live %}
+  {# ── живая вкладка: строка поиска и выдача ── #}
+  <form class="find find--page" id="find" method="get" action="/search" role="search" data-clean>
+    <input type="hidden" name="tab" value="{{ tab.key }}">
+    {# фильтры, пришедшие с тега карточки или из каталога, не теряем при новом поиске #}
+    {% for k in ['country', 'region', 'tag', 'city', 'nights', 'date_from', 'stars', 'price_max', 'sea_max'] if params.get(k) %}
+    <input type="hidden" name="{{ k }}" value="{{ params[k] }}">
+    {% endfor %}
+
+    <div class="find__row">
+      <label class="find__cell find__cell--where">
+        <span class="field__label">Куда</span>
+        <input type="search" name="q" value="{{ params.q or '' }}" placeholder="Страна, курорт или отель" autocomplete="off" enterkeyhint="search">
+      </label>
+      <label class="find__cell">
+        <span class="field__label">Когда</span>
+        <input type="date" name="date" value="{{ params.date or '' }}">
+      </label>
+      <div class="find__cell" role="group" aria-label="Кто едет">
+        <span class="field__label">Кто</span>
+        <span class="pax" data-pax>
+          <button class="pax__btn" type="button" data-pax-step="-1" data-pax-for="adults" aria-label="Меньше взрослых">−</button>
+          <label class="pax__val">
+            <input class="pax__num" data-pax-num="adults" type="number" min="1" max="6" value="2" inputmode="numeric" aria-label="Взрослых">
+            <span class="pax__lbl">взрослых</span>
+          </label>
+          <button class="pax__btn" type="button" data-pax-step="1" data-pax-for="adults" aria-label="Больше взрослых">+</button>
+          <span class="pax__sep" aria-hidden="true"></span>
+          <button class="pax__btn" type="button" data-pax-step="-1" data-pax-for="kids" aria-label="Меньше детей">−</button>
+          <label class="pax__val">
+            <input class="pax__num" data-pax-num="kids" type="number" min="0" max="4" value="0" inputmode="numeric" aria-label="Детей">
+            <span class="pax__lbl">детей</span>
+          </label>
+          <button class="pax__btn" type="button" data-pax-step="1" data-pax-for="kids" aria-label="Больше детей">+</button>
+          {# site.js разберёт это значение и расставит числа: 2a+1k или просто 2 #}
+          <input type="hidden" name="pax" value="{{ params.pax or '2a' }}">
+        </span>
+      </div>
+      <button class="btn btn--primary find__submit" type="submit">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="5.25"/><path d="M12 12l4 4"/></svg>
+        Найти
+      </button>
+    </div>
+  </form>
+
+  {# активные фильтры выдачи: показываем те, которым можем дать честную подпись #}
+  {% set tag_title = result.tag.title if result and result.tag else '' %}
+  {% if params.get('country') or (params.get('tag') and tag_title) %}
+  <ul class="chips chips--active" aria-label="Активные фильтры">
+    {% if params.get('country') %}
+    <li><a class="chip chip--x" href="{{ tab_url(tab.key, drop=['country', 'region']) }}"><span class="sr-only">Снять фильтр: </span>{{ params.country }}
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6"/></svg></a></li>
+    {% endif %}
+    {% if params.get('tag') and tag_title %}
+    <li><a class="chip chip--x" href="{{ tab_url(tab.key, drop=['tag']) }}"><span class="sr-only">Снять фильтр: </span>{{ tag_title }}
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6"/></svg></a></li>
+    {% endif %}
+  </ul>
+  {% endif %}
+
+  <div class="sec sec--tight">
+    {% if result %}
+      {% include (tab.template or 'hotels/results_tours.html') %}
+    {% else %}
+      <div class="empty">
+        <h2 class="empty__title">Введите запрос</h2>
+        <p class="empty__text">Страна, курорт или название отеля — покажем, что есть в выгрузке туроператоров.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  {% elif tab %}
+  {# ── услуга без онлайн-поиска: не «скоро», а заявка на ручной подбор ── #}
+  <div class="sec sec--tight">
+    {% if tab.template %}
+      {% include tab.template %}
+    {% else %}
+    <section class="service" aria-labelledby="service-h">
+      <div class="service__info">
+        <h2 class="service__title" id="service-h">{{ tab.title }}: подберём вручную</h2>
+        <p class="service__text">Онлайн-поиска по этой услуге на сайте пока нет, поэтому цен здесь не показываем. Оставьте телефон — менеджер подберёт варианты и перезвонит.</p>
+        {% if tab.note %}<p class="service__text">{{ tab.note }}</p>{% endif %}
+        <p class="service__text service__text--muted">Заявка бесплатна и ни к чему не обязывает.</p>
+        {% if live_tabs %}
+        <p class="service__text">Или посмотрите то, что уже ищется онлайн:
+          {% for t in live_tabs %}<a href="{{ t.href if t.href else tab_url(t.key) }}">{{ t.title|lower }}</a>{% if not loop.last %}, {% endif %}{% endfor %}.
+        </p>
+        {% endif %}
+      </div>
+
+      <form class="service__form" method="post" action="/lead">
+        <input type="hidden" name="source" value="service-{{ tab.key }}">
+        <label class="service__field">
+          <span class="field__label">Как к вам обращаться</span>
+          <input class="field" type="text" name="name" autocomplete="name" maxlength="80">
+        </label>
+        <label class="service__field">
+          <span class="field__label">Телефон</span>
+          <input class="field" type="tel" name="phone" autocomplete="tel" inputmode="tel" required maxlength="30" placeholder="+7">
+        </label>
+        <label class="service__field">
+          <span class="field__label">Что нужно подобрать</span>
+          <textarea class="field" name="comment" rows="3" maxlength="600" placeholder="Куда, когда, сколько человек">{% if params.get('q') %}{{ params.q }}{% endif %}{% if params.get('date') %}{{ ', ' if params.get('q') else '' }}{{ params.date }}{% endif %}</textarea>
+        </label>
+        <button class="btn btn--primary btn--wide" type="submit">Подберите мне: {{ tab.title|lower }}</button>
+      </form>
+    </section>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/site.js" defer></script>
+{% endblock %}

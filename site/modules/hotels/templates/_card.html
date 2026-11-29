@@ -1,0 +1,24 @@
+{%- macro hotel_card(h) -%}
+<article class='card'>
+{% if h.photo %}<a class='card__photo' href='/hotel/{{ h.slug }}' style='background-image:url({{ h.photo }})' aria-label='{{ h.name }}'></a>{% else %}<a class='card__photo card__photo--empty' href='/hotel/{{ h.slug }}' aria-label='{{ h.name }}'><span>🏨</span></a>{% endif %}
+<div class='card__body'>
+<div class='card__top'>
+<a class='card__name' href='/hotel/{{ h.slug }}'>{{ h.name }}</a>
+{% if h.stars %}<div class='stars' title='{{ h.stars }} звёзд'>{{ '★' * h.stars }}</div>{% endif %}
+</div>
+<div class='card__meta'>
+<span>{{ h.country }}{% if h.region %}, {{ h.region }}{% endif %}</span>
+{% if h.rating %}<span class='rating'>★{{ h.rating }}{% if h.reviews %} <i>{{ h.reviews }}</i>{% endif %}</span>{% endif %}
+</div>
+<div class='card__chips'>
+{% if h.meal %}<span class='chip'>{{ h.meal|meal }}</span>{% endif %}
+{% if h.nights %}<span class='chip'>{{ h.nights }} ноч.</span>{% endif %}
+{% if h.price and h.reviews is not none and h.reviews < 20 %}<span class='chip chip--aqua'>мало отзывов</span>{% endif %}
+</div>
+<div class='card__foot'>
+<div class='price'>{{ h.price|rub }}<small>за тур</small></div>
+<a class='btn btn--sm' href='/hotel/{{ h.slug }}'>Подробнее</a>
+</div>
+</div>
+</article>
+{%- endmacro -%}

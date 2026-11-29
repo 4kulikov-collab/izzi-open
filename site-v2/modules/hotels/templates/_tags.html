@@ -1,0 +1,27 @@
+{# Чипы тегов-подборок. Фрагмент, подключается через include.
+   Ждёт:
+     tag_items  — список {'slug', 'title'[, 'count']} (обязателен; пусто — ничего не рисуем)
+     tag_href   — куда ведёт чип: '/hotels' (по умолчанию) или '/search'
+     tag_keep   — словарь параметров, которые надо сохранить в адресе (фильтры, состав, дата)
+     tag_active — slug выбранного тега
+     tag_small  — компактные чипы (на карточке отеля)
+     tag_label  — подпись списка для скринридера
+   Названия тегов приходят с сервера из словаря TAGS, здесь их не придумываем. #}
+{% if tag_items %}
+<ul class="chips{% if tag_small %} chips--sm{% endif %}" aria-label="{{ tag_label|default('Подборки') }}">
+  {% for t in tag_items %}
+  {%- set ns = namespace(q='tag=' ~ (t.slug|urlencode)) -%}
+  {%- for k, v in (tag_keep|default({})).items() if k not in ['tag', 'page', 'sort'] and v -%}
+  {%- set ns.q = ns.q ~ '&' ~ k ~ '=' ~ (v|string|urlencode) -%}
+  {%- endfor %}
+  <li>
+    <a class="chip{% if tag_active and tag_active == t.slug %} is-on{% endif %}"
+       href="{{ tag_href|default('/hotels') }}?{{ ns.q }}"
+       {%- if tag_active and tag_active == t.slug %} aria-current="true"{% endif %}>
+      {{- t.title -}}
+      {%- if t.count %} <span class="chip__n">{{ '{:,}'.format(t.count|int)|replace(',', ' ') }}</span>{% endif -%}
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}

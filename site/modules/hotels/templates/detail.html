@@ -1,0 +1,269 @@
+{% extends 'base.html' %}
+{% from 'hotels/_card.html' import hotel_card %}
+{% block title %}{{ hotel.name }}, {{ hotel.country }} — {{ site_name }}{% endblock %}
+{% block meta %}
+{% if noindex %}<meta name='robots' content='noindex,follow'>{% endif %}
+<link rel='canonical' href='{{ site_url }}/hotel/{{ hotel.slug }}'>
+<meta name='description' content='{{ hotel.desc|default('', true)|truncate(150) }}'>
+{% endblock %}
+{% block main %}
+<section class='sec wrap'>
+<nav class='crumbs'><a href='/'>Главная</a> / <a href='/hotels'>Отели</a> / <a href='/hotels?country={{ hotel.country|urlencode }}'>{{ hotel.country }}</a>{% if hotel.region %} / <a href='/hotels?country={{ hotel.country|urlencode }}&region={{ hotel.region|urlencode }}'>{{ hotel.region }}</a>{% endif %} / {{ hotel.name }}</nav>
+
+<div class='hc-head'>
+<h1 class='hc-head__h'>{{ hotel.name }}</h1>
+<div class='hc-head__sub'>
+{% if hotel.stars %}<span class='hc-stars' title='{{ hotel.stars }} звёзд'>{{ '★' * hotel.stars }}{{ '☆' * (5 - hotel.stars) }}</span>{% endif %}
+<span>{{ hotel.country }}{% if hotel.region %}, {{ hotel.region }}{% endif %}</span>
+{% if hotel.sea %}<span>до моря {{ hotel.sea|num }} м</span>{% endif %}
+{% if hotel.airport_km %}<span>до аэропорта {{ hotel.airport_km|num }} км</span>{% endif %}
+{% if hotel.meal %}<span class='hc-chip'>{{ hotel.meal|meal }}</span>{% endif %}
+</div>
+</div>
+
+<div class='hc-grid'>
+<div class='hc-main'>
+
+{% if photos %}
+<div class='gal' id='gal' data-photos='{{ photos|tojson }}'>
+<div class='gal__main' id='gal-main'></div>
+<div class='gal__side' id='gal-side'></div>
+<div class='gal__empty' hidden>Фотографии отеля подгружаются из базы туроператора.</div>
+</div>
+{% else %}
+<div class='gal-none'>
+<span>{{ hotel.country }}{% if hotel.region %}, {{ hotel.region }}{% endif %}</span>
+<b>Фото этого отеля уточняем</b>
+<p>В выгрузке туроператора снимков нет. Пришлём подборку в ответ на заявку — обычно в течение рабочего дня.</p>
+</div>
+{% endif %}
+
+<div class='hc-chips'>
+{% if hotel.sea %}<div><b>{{ hotel.sea|num }} м</b><span>до моря</span></div>{% endif %}
+{% if hotel.airport_km %}<div><b>{{ hotel.airport_km|num }} км</b><span>до аэропорта</span></div>{% endif %}
+{% if hotel.rooms %}<div><b>{{ hotel.rooms }}</b><span>номеров</span></div>{% endif %}
+{% if hotel.stars %}<div><b>{{ hotel.stars }} ★</b><span>категория</span></div>{% endif %}
+{% if hotel.meal %}<div><b>{{ hotel.meal|meal }}</b><span>питание</span></div>{% endif %}
+</div>
+
+{% if rev or notes %}
+<section class='hc-block hc-guests'>
+<h2>Что пишут гости</h2>
+{% if rev %}
+<div class='hc-score'>
+<div class='hc-score__num'>{{ '%.1f'|format(rev.avg) }}<i>/5</i></div>
+<div class='hc-score__meta'>
+<b>{{ rev.n }} {{ 'отзыв' if rev.n % 10 == 1 and rev.n % 100 != 11 else ('отзыва' if rev.n % 10 in (2,3,4) and rev.n % 100 not in (12,13,14) else 'отзывов') }}</b>
+<span>{% if rev.stale %}сводка за прошлые годы, последний отзыв — {{ rev.last }}{% else %}собраны на ТопХотелс{% if rev.last %}, последний — {{ rev.last }}{% endif %}{% endif %}</span>
+</div>
+{% if rev.acomm or rev.serv or rev.food %}
+<div class='hc-bars'>
+{% for label, key in [('Размещение','acomm'), ('Сервис','serv'), ('Питание','food')] %}
+{% if rev[key] %}<div class='hc-bar'><span>{{ label }}</span><i style='width:{{ (rev[key] / 5 * 100)|round|int }}%'></i><b>{{ '%.1f'|format(rev[key]) }}</b></div>{% endif %}
+{% endfor %}
+</div>
+{% endif %}
+</div>
+{% endif %}
+{% if notes %}
+<div class='hc-notes'>
+{% for group in notes %}
+<div class='hc-note'>
+<div class='hc-note__topic'>{{ group.label }}</div>
+{% for k in group['items'] %}
+<p class='hc-note__text'>«{{ k.text|truncate(220) }}»</p>
+<p class='hc-note__src'>{% if k.author %}{{ k.author }}{% endif %}{% if k.date %}, {{ k.date }}{% endif %}</p>
+{% endfor %}
+</div>
+{% endfor %}
+</div>
+<p class='hc-src'>Цитаты — из отзывов гостей на ТопХотелс. Это чужие слова, не реклама: минусы в них тоже есть.</p>
+{% endif %}
+</section>
+{% endif %}
+
+{% if hotel.desc %}
+<section class='hc-block'>
+<h2>Об отеле</h2>
+<p class='hc-text'>{{ hotel.desc }}{% if hotel.desc|trim|last not in '.!?' %}…{% endif %}</p>
+<p class='hc-src'>Описание из базы туроператора, даётся сокращённо. Что важно именно вам — уточним у отеля и напишем в ответе.</p>
+</section>
+{% endif %}
+
+
+
+<section class='hc-block'>
+<h2>Оплата и отказ</h2>
+<p class='hc-text'>Оплата — частями, без скрытых сборов: бронь держим после предоплаты, остаток к сроку полной оплаты. Всё, что сверх цены тура, называем до брони, а не после.</p>
+<div class='hc-pay'>
+<div class='fact-row'><span>Предоплата {{ config.PREPAY_PCT }}%, до {{ price.prepay_deadline.strftime('%d.%m.%Y') }} ({{ config.PREPAY_DAYS }} раб. дня)</span><strong>{{ price.prepay|rub }}</strong></div>
+<div class='fact-row'><span>Полная оплата — за {{ config.FULLPAY_DAYS }} дней до вылета{% if price.full_deadline %}, до {{ price.full_deadline.strftime('%d.%m.%Y') }}{% endif %}</span><strong>{{ price.full|rub }}</strong></div>
+</div>
+<details class='hc-fine'>
+<summary>Если придётся отказаться от тура</summary>
+<p>Турист вправе отказаться в любое время, оплатив фактически понесённые расходы (ст. 32 Закона о защите прав потребителей, п. 8 Правил, утв. ПП РФ №1852). Размер расходов зависит от даты отказа и условий поставщика — он указывается в договоре до оплаты. Штраф по конкретному тарифу называем письменно до брони.</p>
+</details>
+</section>
+
+<div class='buy-tabs' role='tablist' aria-label='Как купить'>
+<button class='buy-tab' role='tab' id='tab-tour' aria-controls='pane-tour' aria-selected='true' data-tab='tour'>Тур с перелётом</button>
+<button class='buy-tab' role='tab' id='tab-hotel' aria-controls='pane-hotel' aria-selected='false' data-tab='hotel'>Только отель</button>
+</div>
+
+<div class='buy-pane' id='pane-tour' role='tabpanel' aria-labelledby='tab-tour' data-pane='tour'>
+<div class='hc-block'>
+<p class='hc-text'>Тур на {{ pax.adults }} взросл{% if pax.adults == 1 %}ого{% else %}ых{% endif %}{% if pax.kids %} и {{ pax.kids }} ребёнка{% endif %}{% if nights %}, {{ nights }} ноч.{% endif %}{% if date_from %}, вылет {{ date_from|dt }}{% endif %}{% if city %}, из города {{ city }}{% endif %}.</p>
+<ul class='hc-incl'>
+<li>Авиабилеты туда и обратно, багаж по норме оператора</li>
+<li>Проживание {{ hotel.nights or '' }} ноч.{% if hotel.meal %}, питание {{ hotel.meal|meal }}{% endif %}</li>
+<li>Групповой трансфер аэропорт — отель — аэропорт</li>
+<li>Медицинская страховка на {{ price.people }} чел.</li>
+<li>Помощь менеджера на связи до и во время поездки</li>
+<li>Виза — отдельно, только если нужна по направлению: размер сбора скажем до оплаты</li>
+</ul>
+<a class='btn btn--block' href='#lead'>Оставить заявку на этот тур</a>
+</div>
+</div>
+
+<div class='buy-pane' id='pane-hotel' role='tabpanel' aria-labelledby='tab-hotel' data-pane='hotel' hidden>
+<div class='hotel-only'>
+<span class='hotel-only__tag'>Скоро</span>
+<h2 class='hotel-only__h'>Только отель, без перелёта</h2>
+<p>Продажу проживания отдельно мы ещё не открыли: подключаем источник цен на номера. Цену за номер до этого не показываем — придуманная цифра оборачивается возвратами и претензиями, а нам важнее, чтобы цена была настоящей.</p>
+<ul class='hotel-only__list'>
+<li>Оставьте заявку — менеджер подберёт номер под ваши даты и назовёт точную стоимость</li>
+<li>Оплата и отмена по правилам отеля, а не по правилам тура</li>
+<li>Перелёт, трансфер и визы — по желанию, можно не брать вовсе</li>
+<li>Даты и число гостей — любые, не привязаны к вылету туроператора</li>
+</ul>
+<p class='hotel-only__note'>Это не тур: правила туристского продукта (ПП РФ №1852) на проживание отдельно не распространяются. Условия отмены называем до оплаты.</p>
+<a class='btn btn--ghost btn--block' href='#lead'>Узнать цену за номер</a>
+</div>
+</div>
+
+{% if b2b %}
+<aside class='truth b2b-only'>
+<h2>Правда-матка (только для сотрудников)</h2>
+{% if b2b.missing %}
+<p>Для этого отеля закупка не внесена в b2b_terms.</p>
+{% else %}
+<ul class='truth__list'>
+<li>Закупка у ТО: {{ '%.2f'|format(b2b.buy) }} €</li>
+<li>Комиссия агента {{ b2b.commission_pct }}%: {{ '%.2f'|format(b2b.commission) }} €</li>
+<li>Накрутка {{ b2b.markup_pct }}%: маржа {{ '%.2f'|format(b2b.margin) }} €</li>
+<li>Цена продажи: {{ '%.2f'|format(b2b.sale) }} €</li>
+</ul>
+{% endif %}
+</aside>
+{% endif %}
+
+{% if alternatives %}
+<h2 class='sec__head'>Похожие отели</h2>
+<div class='cards'>
+{% for h in alternatives %}{{ hotel_card(h) }}{% endfor %}
+</div>
+{% endif %}
+
+</div>
+
+<aside class='hc-buy'>
+<div class='hc-buy__in' id='buy'>
+<div class='hc-buy__top'>
+<span class='hc-buy__label'>Тур с перелётом · гостей {{ price.people }}{% if nights %} · ночей {{ nights }}{% endif %}</span>
+<div class='hc-buy__price'>{{ price.total|rub }}</div>
+<span class='hc-buy__per'>за всех гостей, со страховкой, сборов сверху нет</span>
+</div>
+{% if date_from %}<div class='hc-buy__row'><span>Вылет</span><b>{{ date_from|dt }}</b></div>{% endif %}
+{% if city %}<div class='hc-buy__row'><span>Из города</span><b>{{ city }}</b></div>{% endif %}
+{% if hotel.meal %}<div class='hc-buy__row'><span>Питание</span><b>{{ hotel.meal|meal }}</b></div>{% endif %}
+{% if hotel.operator %}<div class='hc-buy__row'><span>Туроператор</span><b>{{ hotel.operator }}</b></div>{% endif %}
+<div class='hc-buy__row'><span>Тур</span><b>{{ price.tour|rub }}</b></div>
+<div class='hc-buy__row'><span>Страховка на {{ price.people }} чел.</span><b>{{ price.insurance|rub }}</b></div>
+<div class='hc-buy__total'>
+<div class='fact-row'><span>Предоплата {{ config.PREPAY_PCT }}%</span><strong>{{ price.prepay|rub }}</strong></div>
+</div>
+<a class='btn btn--block' href='#lead'>Оставить заявку</a>
+<a class='hc-buy__ask' href='#lead'>Или спросить менеджера — ответим в рабочее время</a>
+{% if hotel.seen_at %}<p class='hc-buy__src'>Цена из выгрузки туроператора, видели {{ hotel.seen_at|dt }}. Перед оплатой подтверждаем — цена у оператора меняется каждый день.</p>{% endif %}
+</div>
+</aside>
+</div>
+</section>
+
+<div class='hc-fix'>
+<div class='hc-fix__in'>
+<div><b>{{ price.total|rub }}</b><span>за {{ price.people }} чел.{% if nights %}, {{ nights }} ноч.{% endif %}, со страховкой</span></div>
+<a class='btn btn--sm' href='#lead'>Заявка</a>
+</div>
+</div>
+
+<script>
+(function () {
+  var tabs = document.querySelectorAll('.buy-tab');
+  var panes = document.querySelectorAll('.buy-pane');
+  function pick(name) {
+    tabs.forEach(function (t) { t.setAttribute('aria-selected', t.dataset.tab === name ? 'true' : 'false'); });
+    panes.forEach(function (p) { p.hidden = p.dataset.pane !== name; });
+  }
+  tabs.forEach(function (t) { t.addEventListener('click', function () { pick(t.dataset.tab); }); });
+  if (location.hash === '#hotel-only') pick('hotel');
+})();
+
+// Галерея: тянем набор фото отеля, показываем только те, что реально открылись.
+(function () {
+  var box = document.getElementById('gal');
+  if (!box) return;
+  var list = [];
+  try { list = JSON.parse(box.dataset.photos || '[]'); } catch (e) { list = []; }
+  if (!list.length) { box.querySelector('.gal__empty').hidden = false; return; }
+  var main = document.getElementById('gal-main');
+  var side = document.getElementById('gal-side');
+  var ok = [];
+  var pending = list.length;
+  list.forEach(function (src, i) {
+    var im = new Image();
+    im.onload = function () { ok.push({ src: src, i: i }); done(); };
+    im.onerror = function () { done(); };
+    im.src = src;
+  });
+  function done() {
+    if (--pending > 0) return;
+    ok.sort(function (a, b) { return a.i - b.i; });
+    if (!ok.length) { box.querySelector('.gal__empty').hidden = false; return; }
+    main.style.backgroundImage = 'url("' + ok[0].src + '")';
+    main.dataset.full = ok[0].src;
+    var many = window.innerWidth < 640 ? 3 : 4;
+    ok.slice(1, 1 + many).forEach(function (o) {
+      var d = document.createElement('div');
+      d.className = 'gal__thumb';
+      d.style.backgroundImage = 'url("' + o.src + '")';
+      d.dataset.full = o.src;
+      side.appendChild(d);
+    });
+    var more = ok.length - 1 - Math.min(ok.length - 1, many);
+    if (more > 0) {
+      var b = document.createElement('div');
+      b.className = 'gal__more';
+      b.textContent = '+' + more;
+      side.appendChild(b);
+    }
+    box.classList.add('is-ready');
+    box.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-full]');
+      if (t) show(t.dataset.full);
+    });
+  }
+  function show(src) {
+    var ov = document.createElement('div');
+    ov.className = 'gal-light';
+    ov.innerHTML = '<img alt="">';
+    ov.querySelector('img').src = src;
+    ov.addEventListener('click', function (e) { if (e.target === ov) ov.remove(); });
+    document.addEventListener('keydown', function esc(e) {
+      if (e.key === 'Escape') { ov.remove(); document.removeEventListener('keydown', esc); }
+    });
+    document.body.appendChild(ov);
+  }
+})();
+</script>
+{% endblock %}

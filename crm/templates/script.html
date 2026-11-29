@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Скрипт звонка — мини-CRM</title>
+<style>
+ body{margin:0;background:#f6f8fc;color:#16202e;font:15px/1.5 -apple-system,Segoe UI,Roboto,Arial,sans-serif}
+ .wrap{max-width:900px;margin:0 auto;padding:18px 16px 40px}
+ header{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+ h1{font-size:20px;margin:0}.sp{flex:1}
+ a.btn,button{border:1px solid #e3e9f2;background:#fff;border-radius:9px;padding:8px 12px;font-size:14px;
+   color:#16202e;text-decoration:none;cursor:pointer}
+ button.go{background:#0b6b5a;color:#fff;border-color:#0b6b5a}
+ textarea{width:100%;min-height:340px;border:1px solid #e3e9f2;border-radius:12px;padding:14px;
+   font:14.5px/1.55 -apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#fff;resize:vertical}
+ .note{color:#6b7a90;font-size:13px;margin:8px 0 12px}
+ .ok{color:#0b6b5a;font-weight:600}
+</style></head><body><div class="wrap">
+<header><h1>Скрипт разговора</h1><span class="sp"></span>
+  <a class="btn" href="/crm/calls">← звонки</a><a class="btn" href="/crm/">к заявкам</a></header>
+<div class="note">Этот текст бот сверяет с расшифровкой звонка: где менеджер отступил — покажет пункт, цитату и время.
+Пишите пунктами, как учите менеджеров. Сохранённый скрипт сразу становится действующим.</div>
+<textarea id="body" spellcheck="true"></textarea>
+<div style="display:flex;gap:10px;align-items:center;margin-top:12px">
+  <button class="go" id="save">Сохранить скрипт</button>
+  <span id="msg" class="note"></span>
+</div>
+<script>
+const T='travelhub63';
+async function load(){
+  const r=await fetch('/crm/api/call-scripts?tenant_id='+T).then(r=>r.json());
+  const s=(r.scripts||[])[0];
+  document.getElementById('body').value = s ? s.body : '';
+  document.getElementById('msg').textContent = s ? ('действует: '+s.name+' от '+(s.updated_at||'').slice(0,16).replace('T',' ')) : '';
+}
+document.getElementById('save').onclick=async()=>{
+  const body=document.getElementById('body').value.trim();
+  if(body.length<20){document.getElementById('msg').textContent='слишком коротко — это не скрипт';return;}
+  const b=document.getElementById('save'); b.disabled=true; b.textContent='Сохраняю…';
+  const r=await fetch('/crm/api/call-scripts',{method:'POST',headers:{'Content-Type':'application/json'},
+     body:JSON.stringify({tenant_id:T,name:'Скрипт звонка',body})}).then(r=>r.json()).catch(()=>({ok:false}));
+  b.disabled=false; b.textContent='Сохранить скрипт';
+  document.getElementById('msg').innerHTML = r.ok ? '<span class="ok">Сохранено, скрипт действует</span>' : 'Не сохранилось, попробуйте ещё раз';
+  if(r.ok) load();
+};
+load();
+</script></div></body></html>

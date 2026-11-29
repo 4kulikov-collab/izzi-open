@@ -1,0 +1,55 @@
+
+.ofr{margin:16px 0 6px;border:1px solid #e7e0d6;border-radius:12px;overflow:hidden;background:#fff}
+.ofr .oh{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:12px 15px 8px}
+.ofr .oh b{font-size:10.5px;letter-spacing:1.2px;text-transform:uppercase;color:#16202a}
+.ofr .oh span{font-size:11.5px;color:#8b9aa6}
+.ofr .oc{display:flex;gap:6px;padding:0 15px 10px;flex-wrap:wrap}
+.ofr .oc button{border:1px solid #d8d2c7;background:#fff;border-radius:999px;padding:6px 13px;
+  font:inherit;font-size:13px;font-weight:600;color:#0d4653;cursor:pointer}
+.ofr .oc button.on{background:#0d4653;border-color:#0d4653;color:#fff}
+.ofr .od{display:flex;gap:5px;padding:0 15px;overflow-x:auto;scrollbar-width:none}
+.ofr .od::-webkit-scrollbar{display:none}
+.ofr .od button{flex:0 0 auto;border:1px solid #e7e0d6;background:#faf8f4;border-radius:9px;padding:5px 9px;
+  font:inherit;font-size:11.5px;line-height:1.25;color:#51606d;cursor:pointer;text-align:center;min-width:62px}
+.ofr .od button b{display:block;font-size:12.5px;color:#0d4653}
+.ofr .od button.on{background:#fff4ec;border-color:#ffb08e}
+.ofr .od button.on b{color:#c2410c}
+.ofr .od button i{font-style:normal;display:block;margin-top:2px;font-size:10.5px}
+.ofr .op{display:none;padding:12px 15px 4px}
+.ofr .op.on{display:block}
+.ofr .obig{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 10px}
+.ofr .obig em{font-style:normal;font-size:11.5px;color:#8b9aa6}
+.ofr .obig i{font-style:normal;font-size:14px;color:#8b9aa6;align-self:flex-end;padding-bottom:5px}
+.ofr .obig b{font-size:30px;letter-spacing:-.6px;color:#0d4653;line-height:1}
+.ofr .osteps{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#eee8dd;
+  border:1px solid #eee8dd;border-radius:10px;overflow:hidden;margin:0 0 12px}
+.ofr .ost{background:#fff;padding:9px 11px}
+.ofr .ost>b{display:block;font-size:10px;letter-spacing:.9px;text-transform:uppercase;color:#8b9aa6;margin-bottom:5px}
+.ofr .os{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;line-height:1.35;padding:2px 0}
+.ofr .os span{color:#243440}
+.ofr .opx{display:flex;gap:6px;flex-wrap:wrap;padding:0 15px 8px}
+.ofr .opx button{border:1px solid #dbe3e8;background:#fff;border-radius:16px;padding:5px 11px;
+ font:inherit;font-size:12.5px;color:#2b3a46;cursor:pointer}
+.ofr .opx button.on{background:#0d4653;border-color:#0d4653;color:#fff}
+.ofr .osearch{display:block;margin:6px 15px 14px;padding:10px 12px;border:1px solid #0d4653;
+ border-radius:8px;text-align:center;font-size:13.5px;color:#0d4653;text-decoration:none;font-weight:600}
+.ofr .osearch u{text-decoration:none;font-weight:400;color:#51606d;font-size:12px;display:block;margin-top:2px}
+.ofr .os em{font-style:normal;color:#16202a;font-weight:600;margin-right:8px}
+.ofr .os i{font-style:normal;font-weight:700;color:#0d4653;white-space:nowrap}
+.ofr .os.pick span{font-weight:700}
+.ofr .os.pick i{color:#c2410c}
+.ofr .onote{font-size:11.5px;color:#8b9aa6;margin:-4px 0 8px}
+.ofr .olist{list-style:none;margin:0;padding:0;border-top:1px solid #f0ece4}
+.ofr .olist li{border-bottom:1px solid #f0ece4}
+.ofr .olist a{display:flex;gap:10px;align-items:flex-start;text-decoration:none;color:inherit;padding:9px 2px}
+.ofr .olist a:hover{background:#fdf8f2}
+.ofr .olist b{min-width:96px;font-size:14px;color:#0d4653}
+.ofr .olist span{font-size:12.5px;color:#51606d;line-height:1.4}
+.ofr .olist u{text-decoration:none;color:#c2410c;font-weight:600;font-size:11.5px;margin-left:auto;white-space:nowrap}
+.ofr .omore{width:100%;border:0;border-top:1px solid #f0ece4;background:#fff;color:#0d4653;
+  font:inherit;font-size:12.5px;font-weight:600;padding:10px;cursor:pointer}
+.ofr .omore:hover{background:#fdf8f2}
+.ofr .oempty{padding:12px 2px 14px;font-size:13.5px;color:#51606d}
+.ofr .oempty a{display:inline-block;margin-left:8px;background:linear-gradient(90deg,#ff5a3c,#ff9f1c);
+  color:#fff;text-decoration:none;border-radius:6px;padding:7px 14px;font-size:13px;font-weight:600}
+@media(max-width:900px){.ofr .osteps{grid-template-columns:1fr}.ofr .obig b{font-size:26px}}

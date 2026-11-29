@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{# Итог отправки заявки. Приходят:
+   ok=true: lead_id, title, my_path, my_url, back
+   ok=false: error, form, hotel, price, back, own_form (заявка шла со своей формы — услуга или кабинет), back_href #}
+
+{% block title %}{{ 'Заявка принята' if ok else 'Заявка не отправлена' }} — {{ site_name }}{% endblock %}
+
+{% block main %}
+<link rel="stylesheet" href="/theme/cabinet.css">
+<div class="wrap sec cab">
+{% if ok %}
+<section class="cab-done" aria-labelledby="done-h">
+<span class="eyebrow">Заявка № {{ lead_id }} · {{ title }}</span>
+<h1 id="done-h">Заявка принята</h1>
+<p>Менеджер посмотрит её в рабочее время и ответит. Это заявка, а не оплата: сегодня вы ничего не платите.</p>
+
+<div class="cab-link">
+<h2 class="cab-link__h">Ваша личная ссылка</h2>
+<p>По ней видно статус заявки и ответ менеджера. Пароля и SMS нет: <b>ссылка и есть ключ</b>.
+Сохраните её и не пересылайте посторонним. Письмо с подтверждением мы пока не отправляем, поэтому другого способа вернуться к заявке нет.</p>
+<label class="field__label" for="my-url">Ссылка на ваши заявки</label>
+<div class="cab-link__row">
+<input class="field__input" id="my-url" type="text" value="{{ my_url }}" readonly onfocus="this.select()">
+<button class="btn" type="button" data-copy="my-url" hidden>Сохранить ссылку</button>
+<button class="btn" type="button" data-share="my-url" hidden>Отправить себе</button>
+</div>
+<p class="cab-dim" data-copy-status role="status"></p>
+</div>
+
+<p class="cab-actions">
+<a class="btn btn--primary" href="{{ my_path }}">Открыть мои заявки</a>
+{% if back and back != '/my' %}<a class="btn" href="{{ back }}">Вернуться на сайт</a>{% endif %}
+</p>
+</section>
+{% else %}
+<section class="cab-done" aria-labelledby="done-h">
+<h1 id="done-h">Заявка не отправлена</h1>
+<div class="note note--err" role="alert">{{ error }}</div>
+{% if own_form %}
+<p>Имя, телефон и комментарий мы запомнили в этой вкладке — вводить заново не придётся.</p>
+<p class="cab-actions"><a class="btn btn--primary" href="{{ back_href }}">Вернуться к форме</a></p>
+{% else %}
+<p>Поправьте данные и отправьте ещё раз.</p>
+{% with compact = true %}
+{% include '_lead_form.html' %}
+{% endwith %}
+{% endif %}
+</section>
+{% endif %}
+</div>
+<script src="/static/cabinet.js" defer></script>
+{% endblock %}
+
+{# общая полоса заявки здесь не нужна: человек только что отправлял форму #}
+{% block lead %}{% endblock %}

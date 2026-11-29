@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+{# Личный кабинет туриста. Приходят: token, my_url, leads (список), services, today, error, sent.
+   Здесь только данные самого человека: закупки, маржи и внутренних заметок менеджера сервер сюда не передаёт. #}
+
+{% block title %}Мои заявки — {{ site_name }}{% endblock %}
+
+{% block main %}
+<link rel="stylesheet" href="/theme/cabinet.css">
+<div class="wrap sec cab">
+<h1>Мои заявки</h1>
+<p class="cab-lead">Страница открывается только по вашей личной ссылке. Пароля нет: ссылка и есть ключ, не пересылайте её посторонним.</p>
+
+<div class="cab-link">
+<label class="field__label" for="my-url">Ссылка на эту страницу</label>
+<div class="cab-link__row">
+<input class="field__input" id="my-url" type="text" value="{{ my_url }}" readonly onfocus="this.select()">
+<button class="btn" type="button" data-copy="my-url" hidden>Сохранить ссылку</button>
+<button class="btn" type="button" data-share="my-url" hidden>Отправить себе</button>
+</div>
+<p class="cab-dim" data-copy-status role="status"></p>
+</div>
+
+{% if error %}<div class="note note--err" role="alert">{{ error }}</div>{% endif %}
+{% if sent %}<div class="note cab-ok" role="status">Сообщение отправлено. Менеджер ответит в рабочее время — ответ появится на этой странице.</div>{% endif %}
+
+{% if leads %}
+{% for l in leads %}
+<article class="cab-card" id="lead-{{ l.id }}" aria-labelledby="lead-{{ l.id }}-h">
+<header class="cab-card__head">
+<h2 class="cab-card__h" id="lead-{{ l.id }}-h">{{ l.title }} <span class="cab-dim">· заявка № {{ l.id }}</span></h2>
+<span class="cab-st cab-st--{{ l.status }}">{{ l.status_label }}</span>
+</header>
+<dl class="cab-facts">
+<div><dt>Отправлена</dt><dd>{{ l.created }}</dd></div>
+<div><dt>Даты</dt><dd>
+{% if l.date_from and l.date_to %}{{ l.date_from }} — {{ l.date_to }}
+{% elif l.date_from %}с {{ l.date_from }}
+{% elif l.date_to %}до {{ l.date_to }}
+{% else %}не указаны{% endif %}
+</dd></div>
+{% if l.price %}<div><dt>Предварительная цена</dt><dd>{{ l.price }}&nbsp;₽ — подтверждает оператор</dd></div>{% endif %}
+{% if l.page %}<div><dt>Откуда заявка</dt><dd><a href="{{ l.page }}">открыть страницу</a></dd></div>{% endif %}
+</dl>
+{% if l.comment %}<p class="cab-text"><span class="cab-dim">Ваш комментарий:</span> {{ l.comment }}</p>{% endif %}
+
+<h3 class="cab-card__sub">Переписка с менеджером</h3>
+{% if l.messages %}
+<ul class="cab-msgs">
+{% for m in l.messages %}
+<li class="cab-msg cab-msg--{{ m.kind }}">
+<span class="cab-msg__meta">{{ m.who }} · {{ m.when }} UTC</span>
+<span class="cab-text">{{ m.body }}</span>
+</li>
+{% endfor %}
+</ul>
+{% else %}
+<p class="cab-dim">Менеджер пока не ответил. Отвечаем в рабочее время — ответ появится здесь.</p>
+{% endif %}
+
+<form class="cab-form" method="post" action="/my/{{ token }}/message">
+<input type="hidden" name="lead_id" value="{{ l.id }}">
+<div class="field">
+<label class="field__label" for="msg-{{ l.id }}">Написать менеджеру</label>
+<textarea class="field__input" id="msg-{{ l.id }}" name="body" rows="3" maxlength="1000" required data-count placeholder="Уточнение по датам, вопрос, изменение планов"></textarea>
+</div>
+<button class="btn" type="submit">Отправить сообщение</button>
+</form>
+</article>
+{% endfor %}
+{% else %}
+<p class="cab-empty">Заявок по этой ссылке пока нет.</p>
+{% endif %}
+
+<details class="cab-new">
+<summary>Оставить ещё одну заявку</summary>
+<form class="cab-form" method="post" action="/lead">
+<input type="hidden" name="token" value="{{ token }}">
+<input type="hidden" name="page" value="/my">
+<p class="cab-dim">Имя и телефон возьмём из вашей прошлой заявки.</p>
+<div class="field">
+<label class="field__label" for="new-source">Что нужно</label>
+<select class="field__input" id="new-source" name="source">
+<option value="">Подбор тура</option>
+{% for s in services %}<option value="service-{{ s.key }}">{{ s.title }}</option>{% endfor %}
+</select>
+</div>
+<div class="cab-row">
+<div class="field">
+<label class="field__label" for="new-from">Дата начала <span class="field__opt">— необязательно</span></label>
+<input class="field__input" id="new-from" name="date_from" type="date" min="{{ today }}">
+</div>
+<div class="field">
+<label class="field__label" for="new-to">Дата окончания <span class="field__opt">— необязательно</span></label>
+<input class="field__input" id="new-to" name="date_to" type="date" min="{{ today }}">
+</div>
+</div>
+<div class="field">
+<label class="field__label" for="new-comment">Комментарий</label>
+<textarea class="field__input" id="new-comment" name="comment" rows="3" maxlength="1000" data-count placeholder="Куда, сколько человек, пожелания"></textarea>
+</div>
+<label class="lead__check">
+<input type="checkbox" name="agree" value="1" required>
+<span>Согласен на <a href="/privacy" target="_blank" rel="noopener">обработку персональных данных</a></span>
+</label>
+<button class="btn btn--primary" type="submit">Отправить заявку</button>
+</form>
+</details>
+</div>
+<script src="/static/cabinet.js" defer></script>
+{% endblock %}
+
+{# общая полоса заявки не нужна: в ней скрытое поле page, куда попал бы адрес с токеном #}
+{% block lead %}{% endblock %}

@@ -1,0 +1,66 @@
+{# Карточка отеля. Фрагмент: ждёт переменную h. Подключение: {% include 'hotels/_card.html' %} внутри .hgrid.
+   Показываем только то, что пришло в данных: нет поля — нет строки.
+   Необязательные переменные вокруг:
+     card_qs  — хвост адреса карточки ('?city=…&pax=…'), чтобы карточка открылась предзаполненной
+     tag_keep — фильтры, которые тег отеля унесёт с собой на /search
+   Карточка — не одна большая ссылка: ссылка стоит на названии и растянута на всю карточку,
+   теги — отдельные ссылки поверх неё. #}
+{% set meals = {'RO': 'без питания', 'BB': 'завтраки', 'HB': 'полупансион', 'FB': 'полный пансион', 'AI': 'всё включено', 'UAI': 'ультра всё включено'} %}
+{% set meal_code = (h.meal or '')|upper %}
+{% set where = [h.region, h.country]|select|join(', ') %}
+{% set stars = h.stars|default(0, true)|int %}
+{% set nights = h.nights|default(0, true)|int %}
+<article class="hcard">
+  <div class="hcard__media">
+    {# заглушка лежит под фото всегда: если фото нет или оно не загрузилось, «дырки» не будет #}
+    <span class="hcard__ph" aria-hidden="true">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/></svg>
+    </span>
+    {% if h.photo %}
+    <img class="hcard__img" src="{{ h.photo }}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true">
+    {% endif %}
+    {% if h.rating or h.reviews %}
+    <span class="hcard__badge{% if h.rating and h.rating|float < 3.6 %} hcard__badge--low{% endif %}">
+      {% if h.rating %}<span class="sr-only">Оценка гостей </span>{{ '%.1f'|format(h.rating|float)|replace('.', ',') }}{% endif %}
+      {% if h.reviews %}{% set r = h.reviews|int %}{% set w = 'отзыв' if r % 10 == 1 and r % 100 != 11 else ('отзыва' if r % 10 in [2,3,4] and r % 100 not in [12,13,14] else 'отзывов') %}<span class="hcard__badge-n">{% if h.rating %}· {% endif %}{{ r }} {{ w }}</span>{% endif %}
+    </span>
+    {% endif %}
+  </div>
+  <div class="hcard__body">
+    {% if stars > 0 %}
+    <span class="hcard__stars" role="img" aria-label="{{ stars }} {{ 'звезда' if stars == 1 else ('звезды' if stars < 5 else 'звёзд') }}">{{ '★' * stars }}</span>
+    {% endif %}
+    <h3 class="hcard__name"><a class="hcard__link" href="/hotel/{{ h.slug }}{{ card_qs|default('') }}">{{ h.name|pretty }}</a></h3>
+    {% if where %}<p class="hcard__where">{{ where }}</p>{% endif %}
+    {% if meal_code or nights > 0 or h.sea %}
+    <p class="hcard__meta">
+      {% if meal_code %}<span>{{ meals.get(meal_code, h.meal) }}</span>{% endif %}
+      {% if nights > 0 %}
+      <span>{{ nights }} {% if nights % 10 == 1 and nights % 100 != 11 %}ночь{% elif nights % 10 >= 2 and nights % 10 <= 4 and (nights % 100 < 12 or nights % 100 > 14) %}ночи{% else %}ночей{% endif %}</span>
+      {% endif %}
+      {% if h.sea %}<span>до моря {{ (h.sea|float)|round|int }} м</span>{% endif %}
+    </p>
+    {% endif %}
+
+    {% if h.tags %}
+    {% with tag_items = h.tags, tag_href = '/search', tag_small = true, tag_active = '', tag_label = 'Подборки, в которые входит отель' %}
+    {% include 'hotels/_tags.html' %}
+    {% endwith %}
+    {% endif %}
+
+    <div class="hcard__foot">
+      <div>
+        {% if h.price %}
+        <span class="hcard__price">от {{ h.price|rub }}</span>
+        <span class="hcard__from">{% if h.pax %}{{ h.pax|pax_human }}{% else %}цена тура{% endif %}{% if h.city %} · из: {{ h.city }}{% endif %}{% if h.date_from %} · вылет {{ h.date_from|dt }}{% endif %}</span>
+        {% else %}
+        <span class="hcard__noprice">Цена по запросу</span>
+        <span class="hcard__from">в выгрузке цены нет — уточнит менеджер{% if h.date_from %} · вылет {{ h.date_from|dt }}{% endif %}</span>
+        {% endif %}
+      </div>
+      <span class="hcard__cta" aria-hidden="true">Смотреть
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+      </span>
+    </div>
+  </div>
+</article>

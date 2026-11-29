@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+{% block title %}{{ site_name }} — подбор туров по ценам туроператоров{% endblock %}
+{% block meta %}{{ super() }}
+<meta name="description" content="Отели с фото и отзывами гостей, цена пакетного тура от туроператора. Оставьте заявку без оплаты — менеджер подтвердит цену и наличие.">
+{% endblock %}
+
+{# данные модуля отелей: страны, отели и подборки приходят блоком главной #}
+{% set hb = namespace(data=none) %}
+{% for b in home_blocks|default([]) if b.key == 'hotels' %}{% set hb.data = b.data %}{% endfor %}
+{% set home_countries = (hb.data.countries if hb.data and hb.data.countries else countries|default([])) %}
+{% set home_tag_items = (hb.data.tags if hb.data and hb.data.tags else home_tags|default([])) %}
+{% set tenant = config.TENANT %}
+
+{% block main %}
+{# ── 1. Первый экран: обещание и поиск с вкладками по типам продукта ── #}
+<section class="hero">
+<div class="wrap">
+{% if tenant['city'] %}<p class="hero__eyebrow eyebrow">{{ tenant['city'] }} · пакетные туры от туроператоров</p>{% endif %}
+<h1 class="hero__title">Подберём тур по цене туроператора</h1>
+<p class="hero__sub">Смотрите отели с фото и отзывами, оставляйте заявку — менеджер подтвердит цену и наличие у оператора.</p>
+
+<form class="find" method="get" action="/search" id="find" data-clean>
+{% if tabs %}
+{# Все вкладки выбираются. Где онлайн-поиска ещё нет — откроется форма заявки на ручной подбор, а не «скоро». #}
+<div class="find__tabs" role="radiogroup" aria-label="Что ищем">
+{% set pick = namespace(done=false) %}
+{% for t in tabs %}
+{% set first_live = (t.status != 'soon' and not pick.done) %}
+<label class="find__tab{% if first_live %} is-on{% endif %}">
+<input type="radio" name="tab" value="{{ t.key }}"{% if first_live %} checked{% endif %}>
+<span>{{ t.title }}</span>
+{% if t.status == 'soon' %}<span class="find__tab-badge">по заявке</span>{% endif %}
+</label>
+{% if first_live %}{% set pick.done = true %}{% endif %}
+{% endfor %}
+</div>
+{% endif %}
+
+<div class="find__row">
+<label class="find__cell find__cell--where">
+<span class="field__label">Куда</span>
+<input type="text" name="q" placeholder="Страна, курорт или отель" autocomplete="off" enterkeyhint="search">
+</label>
+<label class="find__cell">
+<span class="field__label">Когда</span>
+<input type="date" name="date">
+</label>
+<div class="find__cell" role="group" aria-label="Кто едет">
+<span class="field__label">Кто</span>
+<span class="pax" data-pax>
+<button class="pax__btn" type="button" data-pax-step="-1" data-pax-for="adults" aria-label="Меньше взрослых">−</button>
+<label class="pax__val">
+<input class="pax__num" data-pax-num="adults" type="number" min="1" max="6" value="2" inputmode="numeric" aria-label="Взрослых">
+<span class="pax__lbl">взрослых</span>
+</label>
+<button class="pax__btn" type="button" data-pax-step="1" data-pax-for="adults" aria-label="Больше взрослых">+</button>
+<span class="pax__sep" aria-hidden="true"></span>
+<button class="pax__btn" type="button" data-pax-step="-1" data-pax-for="kids" aria-label="Меньше детей">−</button>
+<label class="pax__val">
+<input class="pax__num" data-pax-num="kids" type="number" min="0" max="4" value="0" inputmode="numeric" aria-label="Детей">
+<span class="pax__lbl">детей</span>
+</label>
+<button class="pax__btn" type="button" data-pax-step="1" data-pax-for="kids" aria-label="Больше детей">+</button>
+{# Состав уходит одним полем pax: 2a+1k = 2 взрослых + 1 ребёнок #}
+<input type="hidden" name="pax" value="2a">
+</span>
+</div>
+<button class="btn btn--primary find__submit" type="submit">Найти</button>
+</div>
+
+<p class="find__note">Поиск и заявка бесплатны. Заявка — не оплата: цену и наличие подтверждает менеджер.</p>
+</form>
+</div>
+</section>
+
+{# ── 2. Популярные направления: страны, где в выгрузке больше всего отелей ── #}
+{% if home_countries %}
+<section class="sec wrap" aria-labelledby="dest-h">
+<div class="sec__head">
+<h2 class="sec__title" id="dest-h">Популярные направления</h2>
+</div>
+<ul class="chips chips--lg">
+{% for c in home_countries[:6] %}
+{% set cname = c if c is string else (c.name or c.country or c.title) %}
+{% if cname %}
+<li><a class="chip" href="/hotels?country={{ cname|urlencode }}">{{ cname }}{% if c is mapping and c.count %} <span class="chip__n">{{ '{:,}'.format(c.count|int)|replace(',', ' ') }}</span>{% endif %}</a></li>
+{% endif %}
+{% endfor %}
+<li><a class="chip chip--ghost" href="/hotels">Все страны</a></li>
+</ul>
+</section>
+{% endif %}
+
+{# ── 3. «Отели, которые стоит показать»: список строк из модуля hotels, как и был.
+      hide_countries — чтобы блок модуля не рисовал направления второй раз. ── #}
+{% set seen = namespace(hotels=false) %}
+{% for b in home_blocks|default([]) %}
+{% if b.key == 'hotels' %}
+{% set seen.hotels = true %}
+{% with hide_countries = true %}
+{% include 'hotels/home.html' %}
+{% endwith %}
+{% endif %}
+{% endfor %}
+{# Запасной путь: блока нет, но страны и отели переданы на главную напрямую #}
+{% if not seen.hotels and ((countries is defined and countries) or (top is defined and top)) %}
+{% with b = {'key': 'hotels', 'data': {'countries': countries|default([]), 'top': top|default([])}}, hide_countries = true %}
+{% include 'hotels/home.html' %}
+{% endwith %}
+{% endif %}
+
+{# ── 4. Подборки по тегам. Теги считает сервер из полей выгрузки; нет данных — блока нет ── #}
+{% if home_tag_items %}
+<section class="sec sec--line wrap" aria-labelledby="tags-h">
+<div class="sec__head">
+<div>
+<h2 class="sec__title" id="tags-h">Подборки</h2>
+<p class="sec__sub">Собраны автоматически по данным отелей: расстояние до моря, питание, состав группы, цена и отзывы.{% if hotels_total is defined and hotels_total %} Всего в каталоге {{ '{:,}'.format(hotels_total|int)|replace(',', ' ') }} отелей.{% endif %}</p>
+</div>
+</div>
+{% with tag_items = home_tag_items, tag_href = '/hotels', tag_keep = {}, tag_active = '', tag_small = false, tag_label = 'Подборки отелей' %}
+{% include 'hotels/_tags.html' %}
+{% endwith %}
+</section>
+{% endif %}
+
+{# ── 5. Как это работает ── #}
+<section class="sec sec--line wrap" id="how">
+<div class="sec__head">
+<div>
+<h2 class="sec__title">Как это работает</h2>
+<p class="sec__sub">Три шага. Деньги появляются только после того, как менеджер подтвердил тур у туроператора.</p>
+</div>
+</div>
+<ol class="steps">
+<li class="step">
+<span class="step__n" aria-hidden="true">1</span>
+<h3 class="step__title">Нашли цену</h3>
+<p class="step__text">Выбираете направление и отель, видите цену пакетного тура из предложения туроператора.</p>
+</li>
+<li class="step">
+<span class="step__n" aria-hidden="true">2</span>
+<h3 class="step__title">Оставили заявку</h3>
+<p class="step__text">Имя и телефон или мессенджер. <b>Заявка — не оплата</b> и не бронь: на этом шаге мы ничего не списываем.</p>
+</li>
+<li class="step">
+<span class="step__n" aria-hidden="true">3</span>
+<h3 class="step__title">Менеджер подтверждает</h3>
+<p class="step__text">Проверяет цену и наличие у оператора и связывается с вами. Цена может измениться — об этом скажем до оплаты.</p>
+</li>
+</ol>
+</section>
+
+{# ── 6. Доверие: оплата, документы, кто мы. Реквизиты — только если они заполнены в настройках ── #}
+<section class="sec sec--line wrap" aria-labelledby="trust-h">
+<div class="sec__head">
+<h2 class="sec__title" id="trust-h">Оплата, документы и кто мы</h2>
+</div>
+<div class="trust">
+<div class="trust__item">
+<h3 class="trust__title">Оплата</h3>
+<p class="trust__text">На сайте оплаты нет. Платите только после того, как менеджер подтвердил цену и наличие у туроператора. Заявка бесплатна и ни к чему не обязывает.</p>
+</div>
+<div class="trust__item">
+<h3 class="trust__title">Документы</h3>
+<p class="trust__text">Тур оформляется договором. Состав документов на поездку и сроки их выдачи менеджер назовёт до оплаты — они зависят от туроператора и направления.</p>
+</div>
+<div class="trust__item">
+<h3 class="trust__title">Кто мы</h3>
+<p class="trust__text">{{ site_name }} — турагентство{% if tenant['city'] %}, {{ tenant['city'] }}{% endif %}. Подбираем пакетные туры по ценам туроператоров и сопровождаем от заявки до вылета.</p>
+{% if tenant.get('legal_name') or tenant.get('inn') %}
+<p class="trust__legal">{% if tenant.get('legal_name') %}{{ tenant.get('legal_name') }}{% endif %}{% if tenant.get('inn') %}{% if tenant.get('legal_name') %} · {% endif %}ИНН {{ tenant.get('inn') }}{% endif %}</p>
+{% endif %}
+</div>
+</div>
+</section>
+
+{# ── 7. Связь. Пустых полей не показываем: есть контакты — выводим, нет — ведём на заявку ── #}
+<section class="sec wrap" aria-labelledby="contact-h">
+<div class="contact">
+<div>
+<h2 class="contact__title" id="contact-h">Напишите нам</h2>
+<p class="contact__text">Не нашли нужный отель или дату — опишите, что ищете, менеджер подберёт варианты.</p>
+</div>
+<div class="contact__actions">
+<a class="btn btn--primary" href="/lead">Оставить заявку</a>
+{% if tenant.get('phone') %}<a class="contact__link" href="tel:{{ tenant.get('phone')|replace(' ', '')|replace('(', '')|replace(')', '')|replace('-', '') }}">{{ tenant.get('phone') }}</a>{% endif %}
+{% if tenant.get('email') %}<a class="contact__link" href="mailto:{{ tenant.get('email') }}">{{ tenant.get('email') }}</a>{% endif %}
+</div>
+</div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/site.js" defer></script>
+{% endblock %}

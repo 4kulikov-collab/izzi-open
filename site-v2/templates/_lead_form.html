@@ -1,0 +1,96 @@
+{# Форма заявки. Переменные: compact (bool), hotel (slug или пусто), price (число или пусто),
+   back (путь, может отсутствовать), request.
+   Необязательный словарь form (name, phone, comment) — чтобы вернуть введённое после ошибки.
+   Сервер читает только: name, phone, comment, agree, page, hotel, price. #}
+{% set is_compact = compact|default(false, true) %}
+{% set uid = 'lc' if is_compact else 'lf' %}
+{% set h = hotel|default('', true) %}
+{% set p = price|default('', true) %}
+{% set p_num = p|int(0) %}
+{% set b = back|default('', true) %}
+{% set v = form if (form is defined and form is mapping) else {} %}
+<form class="lead__f{% if is_compact %} lead__f--compact{% endif %}" method="post" action="/lead" data-lead{% if not is_compact %} aria-labelledby="{{ uid }}-ttl"{% else %} aria-label="Заявка"{% endif %}>
+<input type="hidden" name="page" value="{{ request.url.path if request else '/' }}">
+{% if h %}
+<input type="hidden" name="hotel" value="{{ h }}">
+{% if p %}<input type="hidden" name="price" value="{{ p }}">{% endif %}
+{% endif %}
+
+{% if not is_compact %}
+<h3 class="lead__ttl" id="{{ uid }}-ttl">Заявка на подбор</h3>
+{% endif %}
+
+{% if h %}
+<p class="lead__for">
+<span>Заявка на отель</span>
+{% if p_num > 0 %}<b>{{ '{:,}'.format(p_num)|replace(',', '&nbsp;')|safe }}&nbsp;₽</b>{% endif %}
+</p>
+{% endif %}
+
+<div class="lead__row">
+<div class="field">
+<label class="field__label" for="{{ uid }}-name">Имя</label>
+<input class="field__input" id="{{ uid }}-name" name="name" type="text" value="{{ v.get('name', '') or '' }}" required minlength="2" maxlength="80" autocomplete="name">
+</div>
+<div class="field">
+<label class="field__label" for="{{ uid }}-phone">Телефон</label>
+<input class="field__input" id="{{ uid }}-phone" name="phone" type="tel" value="{{ v.get('phone', '') or '' }}" required minlength="2" maxlength="60" autocomplete="tel" inputmode="tel" aria-describedby="{{ uid }}-phone-hint">
+<span class="field__hint" id="{{ uid }}-phone-hint">Например: +7 900 000-00-00</span>
+</div>
+</div>
+
+<div class="field">
+<label class="field__label" for="{{ uid }}-comment">Комментарий <span class="field__opt">— необязательно</span></label>
+<textarea class="field__input" id="{{ uid }}-comment" name="comment" rows="3" maxlength="1000" placeholder="Даты, город вылета, сколько человек, есть ли дети">{{ v.get('comment', '') or '' }}</textarea>
+</div>
+
+<label class="lead__check">
+<input type="checkbox" name="agree" value="1" required>
+<span>Согласен на <a href="/privacy" target="_blank" rel="noopener">обработку персональных данных</a></span>
+</label>
+
+<button class="btn btn--primary lead__btn" type="submit">Отправить заявку</button>
+<p class="lead__note">Ответим в рабочее время. Сегодня 0&nbsp;₽ — это заявка, не оплата.</p>
+{% if b and b[:1] == '/' and b[:2] != '//' %}
+<a class="lead__back" href="{{ b }}">Вернуться назад</a>
+{% endif %}
+</form>
+<script>
+/* Черновик заявки: храним имя, телефон и комментарий в sessionStorage,
+   чтобы после ошибки или случайного ухода со страницы не вводить заново.
+   Форма может стоять на странице дважды — скрипт выполняется один раз. */
+(function(){
+  if(window.__leadDraft){return;}
+  window.__leadDraft=true;
+  var KEY='lead-draft',NAMES=['name','phone','comment'],store=null;
+  try{store=window.sessionStorage;store.getItem(KEY);}catch(e){return;}
+  if(!store){return;}
+
+  function read(){
+    try{var d=JSON.parse(store.getItem(KEY)||'{}');return d&&typeof d==='object'?d:{};}catch(e){return {};}
+  }
+  function save(form){
+    var d={},i,el;
+    for(i=0;i<NAMES.length;i++){
+      el=form.elements[NAMES[i]];
+      if(el&&typeof el.value==='string'){d[NAMES[i]]=el.value;}
+    }
+    try{store.setItem(KEY,JSON.stringify(d));}catch(e){}
+  }
+  function init(){
+    var forms=document.querySelectorAll('form[data-lead]');
+    if(!forms||!forms.length){return;}
+    var d=read();
+    Array.prototype.forEach.call(forms,function(form){
+      if(!form||!form.elements){return;}
+      NAMES.forEach(function(n){
+        var el=form.elements[n];
+        /* не затираем то, что подставил сервер или уже ввёл человек */
+        if(el&&!el.value&&typeof d[n]==='string'&&d[n]){el.value=d[n];}
+      });
+      form.addEventListener('input',function(){save(form);});
+    });
+  }
+  if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',init);}else{init();}
+})();
+</script>

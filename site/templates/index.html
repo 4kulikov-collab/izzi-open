@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}{{ site_name }}: туры и отели с прозрачными условиями{% endblock %}
+{% block meta %}
+<meta name="description" content="Отели и туры без скрытых платежей. Страховка, сроки оплаты и штрафы видны сразу. Самара, подбор тура вручную.">
+{% endblock %}
+{% block main %}
+<section class="hero">
+<div class="hero__in wrap">
+<span class="hero__eyebrow">🏖 {{ config.TENANT['city'] }} · подбор тура вручную</span>
+<h1>Путешествия с <em>честными условиями</em></h1>
+<p class="hero__sub">Цена тура, страховка, сроки оплаты и штрафы за отказ — на экране до оплаты, а не в договоре мелким шрифтом.</p>
+
+<form class="search search--full" method="get" action="/search">
+<input type="hidden" name="tab" value="tours">
+<div class="search__row">
+<label class="field field--wide"><span>Куда</span><input name="q" placeholder="Страна или отель" autocomplete="off"></label>
+<label class="field"><span>Откуда</span><input name="city" value="{{ config.TENANT['city'] }}" autocomplete="off"></label>
+<label class="field"><span>Дата вылета</span><input name="date_from" type="date"></label>
+<label class="field field--num"><span>Ночей</span><input name="nights" type="number" value="7" min="1" max="21"></label>
+<label class="field field--num"><span>Кто едет</span><input name="pax" value="2a" title="Состав: 2a+1k = 2 взрослых + 1 ребёнок"></label>
+<button class="btn">Найти тур</button>
+</div>
+<div class="search__foot">
+<a href="/search?tab=tours">Туры с перелётом</a>
+<a href="/hotels">Все отели</a>
+<a href="#lead">Нужен подбор — оставить заявку</a>
+</div>
+</form>
+
+<div class="trust">
+<div><b>{{ config.PREPAY_PCT }}%</b><span>предоплата в течение 3 рабочих дней</span></div>
+<div><b>14 дней</b><span>до вылета — полная оплата, по закону</span></div>
+<div><b>0 ₽</b><span>скрытых сборов: всё в цене до брони</span></div>
+<div><b>ст. 32</b><span>ЗоЗПП: отказ в любое время</span></div>
+</div>
+</div>
+</section>
+
+<section class="sec wrap">
+<div class="sec__head">
+<div>
+<h2>Выберите тип продукта</h2>
+<p>У каждого типа свои правила: тур, отель, ЖД и круиз отменяются по-разному. Что подключено — ищем сразу, что нет — говорим честно и не рисуем цену.</p>
+</div>
+<a class="link-more" href="/search">Один поиск на всё →</a>
+</div>
+<div class="mods">
+{% for t in tabs %}
+<a class="mod{% if t.status != 'live' %} mod--soon{% endif %}" href="{{ t.href or ('/search?tab=' ~ t.key) }}">
+<div class="mod__ico">{{ t.icon }}</div>
+<strong>{{ t.title }}{% if t.status != 'live' %} <span class="mod__soon">{{ t.badge or 'скоро' }}</span>{% endif %}</strong>
+<p>{{ t.note }}</p>
+</a>
+{% endfor %}
+</div>
+</section>
+
+{% for block in home_blocks %}{% with data = block.data %}{% include block.key ~ '/home.html' %}{% endwith %}{% endfor %}
+
+<section class="sec wrap">
+<div class="sec__head">
+<div>
+<h2>Как мы работаем</h2>
+<p>Четыре шага, на каждом из которых вы понимаете, что происходит и сколько это стоит.</p>
+</div>
+</div>
+<div class="how">
+<div class="how__i"><b>1</b><strong>Заявка или поиск</strong><p>Смотрите живые цены сами или оставляете заявку: даты, бюджет, состав компании.</p></div>
+<div class="how__i"><b>2</b><strong>Подбор и расчёт</strong><p>Менеджер присылает варианты с полной стоимостью: тур, страховка, виза, трансфер.</p></div>
+<div class="how__i"><b>3</b><strong>Договор и предоплата</strong><p>Условия отмены — текстом до оплаты. Предоплата 20% в течение 3 рабочих дней.</p></div>
+<div class="how__i"><b>4</b><strong>Документы и вылет</strong><p>Полная оплата не позднее 14 дней до вылета. Документы приходят на почту и в мессенджер.</p></div>
+</div>
+</section>
+
+<section class="sec wrap">
+<div class="sec__head">
+<div>
+<h2>Деньги и условия — без сюрпризов</h2>
+<p>Это не обещания, а нормы, по которым мы обязаны работать: Правила, утв. ПП РФ №1852, и Закон о защите прав потребителей.</p>
+</div>
+</div>
+<div class="money">
+<div class="money__i">
+<span>Предоплата</span>
+<b>20%</b>
+<p>в течение 3 рабочих дней после подтверждения брони — по п. 8 Правил, утв. ПП РФ №1852.</p>
+</div>
+<div class="money__i">
+<span>Полная оплата</span>
+<b>14 дней</b>
+<p>до начала путешествия — крайний срок по п. 8 Правил. Показываем конкретную дату в календаре оплаты по вашему туру.</p>
+</div>
+<div class="money__i">
+<span>Отказ от тура</span>
+<b>ст. 32 ЗоЗПП</b>
+<p>отказаться можно в любое время, оплатив фактически понесённые расходы. Их размер зависит от даты отказа и поставщика — называем до оплаты.</p>
+</div>
+</div>
+</section>
+{% endblock %}

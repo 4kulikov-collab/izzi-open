@@ -1,0 +1,98 @@
+{# Блок отелей на главной: направления и подборка отелей. Данные — b.data = {countries, top}. #}
+{% set data = b.data if b is defined and b and b.data else {} %}
+{% set countries = data.countries or [] %}
+{% set top = (data.top or [])[:8] %}
+
+{# Склонение: 1 отель, 2 отеля, 5 отелей #}
+{% macro plural(n, one, few, many) -%}
+{%- set n = n|int -%}
+{%- set d = n % 10 -%}
+{%- set dd = n % 100 -%}
+{%- if d == 1 and dd != 11 -%}{{ one }}
+{%- elif d >= 2 and d <= 4 and not (dd >= 12 and dd <= 14) -%}{{ few }}
+{%- else -%}{{ many }}
+{%- endif -%}
+{%- endmacro %}
+
+{% macro arrow() -%}
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+{%- endmacro %}
+
+{% if countries %}
+<section class="sec wrap" id="directions">
+<div class="sec__head">
+<div>
+<h2 class="sec__title">Направления</h2>
+<p class="sec__sub">Цена «от» — минимальная из предложений туроператоров, которые сейчас есть в каталоге.</p>
+</div>
+<a class="sec__more" href="/hotels">Все отели {{ arrow() }}</a>
+</div>
+<div class="dgrid">
+{% for c in countries %}
+<a class="dcard" href="/hotels?country={{ c.name|urlencode }}">
+<div class="dcard__media">
+{% if c.photo %}<img class="dcard__img" src="{{ c.photo }}" alt="{{ c.name }}" loading="lazy" decoding="async">{% endif %}
+</div>
+<div class="dcard__body">
+<h3 class="dcard__name">{{ c.name }}</h3>
+{% if c.price_from %}<span class="dcard__price">от {{ c.price_from|rub }}</span>{% endif %}
+{% if c.count or c.region_line %}
+<span class="dcard__meta">
+{%- if c.count %}{{ c.count }} {{ plural(c.count, 'отель', 'отеля', 'отелей') }}{% endif -%}
+{%- if c.count and c.region_line %} · {% endif -%}
+{%- if c.region_line %}{{ c.region_line }}{% endif -%}
+</span>
+{% endif %}
+</div>
+</a>
+{% endfor %}
+</div>
+</section>
+{% endif %}
+
+{% if top %}
+<section class="sec sec--line wrap" id="hotels">
+<div class="sec__head">
+<div>
+<h2 class="sec__title">Отели, которые стоит показать</h2>
+<p class="sec__sub">Оценка гостей, расстояние до моря и цена тура из выгрузки туроператора. Без накрученных звёзд.</p>
+</div>
+<a class="sec__more" href="/hotels">Весь каталог {{ arrow() }}</a>
+</div>
+<div class="tlist">
+{% for h in top %}
+<a class="trow" href="/hotel/{{ h.slug }}">
+<div class="trow__media">
+{% if h.photo %}
+<img class="trow__img" src="{{ h.photo }}" alt="{{ h.name }}" loading="lazy" decoding="async">
+{% else %}
+<span class="trow__ph" aria-hidden="true">
+<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/></svg>
+</span>
+{% endif %}
+</div>
+<div class="trow__body">
+<div class="trow__top">
+<h3 class="trow__name">{{ h.name|pretty }}</h3>
+{% if h.rating %}<span class="trow__rate" title="Оценка гостей">{{ ('%.1f'|format(h.rating))|replace('.', ',') }}</span>{% endif %}
+</div>
+<span class="trow__where">{% set reg = h.region if h.region and h.region != h.country else '' %}{{ h.country }}{% if reg %}, {{ reg }}{% endif %}{% if h.stars %} · {{ h.stars }}★{% endif %}</span>
+<div class="trow__meta">
+{% if h.meal %}<span>{{ (h.meal|meal)|capitalize }}</span>{% endif %}
+{% if h.sea %}<span>до моря {{ h.sea|float|round|int }} м</span>{% endif %}
+{% if h.reviews %}<span>{{ h.reviews }} {{ plural(h.reviews, 'отзыв', 'отзыва', 'отзывов') }}</span>{% endif %}
+</div>
+<div class="trow__foot">
+{% if h.price %}
+<span class="trow__price">{{ h.price|rub }}<span class="trow__unit">{% if h.pax %}тур на {{ h.pax|pax_human }}{% else %}цена тура{% endif %}{% if h.nights %} · {{ h.nights }} {{ plural(h.nights, 'ночь', 'ночи', 'ночей') }}{% endif %}</span></span>
+{% else %}
+<span class="trow__price trow__price--none">цена по запросу</span>
+{% endif %}
+<span class="trow__cta">{{ arrow() }}</span>
+</div>
+</div>
+</a>
+{% endfor %}
+</div>
+</section>
+{% endif %}

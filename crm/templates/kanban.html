@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CRM — канбан</title>
+<style>
+  :root{--bg:#f4f6f9;--card:#fff;--ink:#15202b;--muted:#6b7785;--line:#e2e7ee;--accent:#ff5a3c}
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+  header{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 18px;background:#fff;border-bottom:1px solid var(--line)}
+  h1{font-size:16px;margin:0 12px 0 0;font-weight:650}
+  select,input,button,textarea{font:inherit;color:inherit}
+  select,input{padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  button{padding:7px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .muted{color:var(--muted)}
+  .totals{margin-left:auto;display:flex;gap:14px;font-size:13px;flex-wrap:wrap;justify-content:flex-end;white-space:nowrap}
+  .board{display:flex;gap:12px;padding:16px;overflow-x:auto;align-items:flex-start;min-height:70vh}
+  .inbox{display:none;padding:12px 16px 0}
+  .inbox.open{display:block}
+  .inbox h3{margin:0 0 8px;font-size:15px}
+  .inbox ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .inbox li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;
+            background:#fff;border:1px solid #e4e7ec;border-left:4px solid #f59e0b;border-radius:10px;padding:10px 12px}
+  .inbox .who{font-weight:600}
+  .inbox .meta{color:#667085;font-size:13px}
+  .inbox button.take{border:0;border-radius:8px;background:#0f766e;color:#fff;padding:8px 14px;font-size:14px;cursor:pointer}
+  .inbox .empty-line{color:#667085;font-size:14px}
+  @media (max-width:760px){
+    .board{flex-direction:column;align-items:stretch;overflow-x:visible;padding:12px}
+    .col{width:100% !important;flex:0 0 auto !important}
+    header{gap:8px}
+    header h1{font-size:16px}
+  }
+  .col{flex:0 0 272px;background:#eef1f6;border-radius:12px;padding:10px;min-height:120px}
+  .col.won{background:#eaf6ee}
+  .col.lost{background:#f7eded}
+  .col h2{font-size:13px;margin:0 0 8px;display:flex;justify-content:space-between;gap:8px;font-weight:650}
+  .col h2 .sum{color:var(--muted);font-weight:500}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 10px;margin-bottom:8px;cursor:grab}
+  .card:hover{border-color:#c8d2de}
+  .card .t{font-weight:600;margin-bottom:3px;word-break:break-word}
+  .card .m{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:6px}
+  .card .amount{font-weight:600;color:var(--ink)}
+  .badge{display:inline-block;font-size:11px;padding:1px 6px;border-radius:999px;background:#fff2ee;color:#c2410c;margin-top:5px}
+  .empty{color:var(--muted);font-size:12px;padding:6px 2px}
+  .modal{position:fixed;inset:0;background:rgba(15,20,28,.45);display:none;align-items:center;justify-content:center;padding:16px}
+  .modal.open{display:flex}
+  .modal form{background:#fff;border-radius:14px;padding:18px;width:100%;max-width:420px;display:grid;gap:10px}
+  .modal h3{margin:0 0 4px;font-size:15px}
+  .modal label{font-size:12px;color:var(--muted);display:grid;gap:4px}
+  .modal .row{display:flex;gap:8px;justify-content:flex-end;margin-top:4px}
+  .err{color:#b91c1c;font-size:12px;min-height:16px}
+</style>
+</head>
+<body>
+<header>
+  <h1>CRM · канбан</h1>
+  <label class="muted">Бренд <select id="tenant"></select></label>
+  <label class="muted">Воронка <select id="funnel"></select></label>
+  <button class="primary" id="newDeal">+ сделка</button>
+  <button id="reload">Обновить</button>
+  <a href="/crm/calls" id="callsLink" style="padding:8px 12px;border:1px solid #d8dfec;border-radius:9px;text-decoration:none;color:#1a2233;font-size:14px">Звонки</a>
+  <a href="/crm/settings" id="settingsLink" style="padding:8px 12px;border:1px solid #d8dfec;border-radius:9px;text-decoration:none;color:#1a2233;font-size:14px">Настройки</a>
+  <div class="totals" id="totals"></div>
+</header>
+
+<section class="inbox" id="inbox">
+  <h3>Новые обращения <span class="muted" id="inboxCount"></span></h3>
+  <ul id="inboxList"></ul>
+</section>
+
+<main class="board" id="board"><div class="empty">Загрузка…</div></main>
+
+<div class="modal" id="modal">
+  <form id="dealForm">
+    <h3>Новая сделка</h3>
+    <label>Название <input name="title" required placeholder="Турция, 7 ночей, сентябрь"></label>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <label>Клиент <input name="contact_name" placeholder="Имя"></label>
+      <label>Телефон <input name="contact_phone" placeholder="+7…"></label>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <label>Сумма, ₽ <input name="amount" type="number" min="0" value="0"></label>
+      <label>Ответственный <input name="responsible" placeholder="Екатерина"></label>
+    </div>
+    <label>Этап <select name="stage_id" id="newStage"></select></label>
+    <div class="err" id="formErr"></div>
+    <div class="row">
+      <button type="button" id="cancel">Отмена</button>
+      <button class="primary" type="submit">Создать</button>
+    </div>
+  </form>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const money = n => (n||0).toLocaleString("ru-RU") + " ₽";
+let state = {tenants: [], funnels: [], funnelId: null};
+
+async function api(path, opts) {
+  const r = await fetch("/crm/api" + path, opts);
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(body.detail || ("HTTP " + r.status));
+  return body;
+}
+const json = (m, body) => ({method: m, headers: {"Content-Type":"application/json"}, body: JSON.stringify(body)});
+
+async function boot() {
+  const t = await api("/tenants");
+  state.tenants = t.items;
+  if (!state.tenants.length) {
+    $("#board").innerHTML = '<div class="empty">Нет ни одного бренда. Создайте тенанта: POST /crm/api/tenants</div>';
+    return;
+  }
+  $("#tenant").innerHTML = state.tenants.map(x => `<option value="${x.id}">${x.name}</option>`).join("");
+  const savedT = localStorage.getItem("crm_tenant");
+  const mainT = state.tenants.find(x => x.id === "travelhub63");
+  $("#tenant").value = (savedT && savedT !== "crm-test") ? savedT : (mainT ? mainT.id : state.tenants[0].id);
+  localStorage.setItem("crm_tenant", $("#tenant").value);
+  $("#tenant").onchange = () => { localStorage.setItem("crm_tenant", $("#tenant").value); loadFunnels(); };
+  await loadFunnels();
+}
+
+async function loadFunnels() {
+  const tenant = $("#tenant").value;
+  try {
+    const f = await api("/funnels?tenant_id=" + encodeURIComponent(tenant));
+    state.funnels = f.items;
+  } catch (e) {
+    $("#board").innerHTML = '<div class="empty">' + e.message + '</div>';
+    return;
+  }
+  if (!state.funnels.length) {
+    $("#board").innerHTML = '<div class="empty">У бренда нет воронки. Создайте: POST /crm/api/funnels</div>';
+    $("#totals").textContent = "";
+    return;
+  }
+  $("#funnel").innerHTML = state.funnels.map(f => `<option value="${f.id}">${f.name}</option>`).join("");
+  const saved = localStorage.getItem("crm_funnel_" + tenant);
+  state.funnelId = (saved && state.funnels.some(f => String(f.id) === saved)) ? +saved : state.funnels[0].id;
+  $("#funnel").value = state.funnelId;
+  $("#funnel").onchange = () => {
+    state.funnelId = +$("#funnel").value;
+    localStorage.setItem("crm_funnel_" + tenant, state.funnelId);
+    loadBoard();
+  };
+  await loadBoard();
+}
+
+async function loadInbox() {
+  const tenant = $("#tenant").value;
+  const box = $("#inbox"), list = $("#inboxList");
+  let items = [];
+  try {
+    const r = await api(`/leads?tenant_id=${encodeURIComponent(tenant)}&status=new&limit=50`);
+    items = r.items || [];
+  } catch (e) {
+    box.classList.remove("open");
+    return;
+  }
+  if (!items.length) { box.classList.remove("open"); return; }
+  box.classList.add("open");
+  $("#inboxCount").textContent = "· " + items.length;
+  list.innerHTML = items.map(l => `
+    <li data-lead="${l.id}">
+      <span><span class="who">${esc(l.contact_name || l.name)}</span>
+        <span class="meta"> · ${esc(l.phone || "телефона нет")} · ${esc(l.source || "источник не указан")} · ${fmtDate(l.created_at)}</span></span>
+      <button class="take" data-take="${l.id}">В работу</button>
+    </li>`).join("");
+  list.querySelectorAll("[data-take]").forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    b.textContent = "Создаю…";
+    try {
+      const deal = await api(`/leads/${b.dataset.take}/convert`, json("POST", {
+        funnel_id: state.funnelId, stage_id: null, amount: 0
+      }));
+      location.href = "/crm/deal?id=" + deal.id;
+    } catch (err) {
+      alert("Не получилось: " + err.message);
+      b.disabled = false;
+      b.textContent = "В работу";
+    }
+  });
+}
+
+async function loadBoard() {
+  const tenant = $("#tenant").value;
+  loadInbox();
+  const b = await api(`/board?tenant_id=${encodeURIComponent(tenant)}&funnel_id=${state.funnelId}`);
+  const stages = b.columns.map(c => c.stage);
+  $("#newStage").innerHTML = stages.map(s => `<option value="${s.id}">${s.name}</option>`).join("");
+  $("#board").innerHTML = b.columns.map(c => `
+    <section class="col ${c.stage.kind}" data-stage="${c.stage.id}">
+      <h2><span>${c.stage.name}</span><span class="sum">${c.count} · ${money(c.amount)}</span></h2>
+      ${c.deals.map(d => `
+        <article class="card" draggable="true" data-deal="${d.id}">
+          <div class="t"><a href="/crm/deal?id=${d.id}" style="color:inherit;text-decoration:none">${esc(d.title)}</a></div>
+          <div class="m"><span>${esc(d.contact_name || "—")}</span><span class="amount">${money(d.amount)}</span></div>
+          <div class="m"><span>${esc(d.responsible || "")}</span><span>${fmtDate(d.updated_at)}</span></div>
+          ${d.open_tasks ? `<span class="badge">задач: ${d.open_tasks}</span>` : ""}
+        </article>`).join("") || '<div class="empty">пусто</div>'}
+    </section>`).join("");
+  $("#totals").innerHTML = `сделок: <b>${b.totals.deals}</b> · в работе: <b>${b.totals.open}</b> · успешно: <b>${b.totals.won} (${money(b.totals.won_amount)})</b> · отказ: <b>${b.totals.lost}</b>`;
+  wireDnd();
+}
+
+function wireDnd() {
+  let dealId = null;
+  document.querySelectorAll(".card").forEach(el => {
+    el.addEventListener("dragstart", e => {
+      dealId = +el.dataset.deal;
+      e.dataTransfer.setData("text/plain", String(dealId));
+      e.dataTransfer.effectAllowed = "move";
+    });
+  });
+  document.querySelectorAll(".col").forEach(col => {
+    col.addEventListener("dragover", e => e.preventDefault());
+    col.addEventListener("drop", async e => {
+      e.preventDefault();
+      const id = +(e.dataTransfer.getData("text/plain") || dealId);
+      const stageId = +col.dataset.stage;
+      if (!id) return;
+      try {
+        await api(`/deals/${id}/stage`, json("POST", {stage_id: stageId, changed_by: "канбан"}));
+      } catch (err) { alert("Не получилось перенести: " + err.message); }
+      loadBoard();
+    });
+  });
+}
+
+$("#newDeal").onclick = () => { $("#formErr").textContent = ""; $("#dealForm").reset(); $("#modal").classList.add("open"); };
+$("#cancel").onclick = () => $("#modal").classList.remove("open");
+$("#reload").onclick = () => loadBoard();
+
+$("#dealForm").onsubmit = async e => {
+  e.preventDefault();
+  const f = e.target;
+  const tenant = $("#tenant").value;
+  try {
+    let contactId = null, cName = f.contact_name.value.trim();
+    if (cName) {
+      const c = await api("/contacts", json("POST", {
+        tenant_id: tenant, name: cName, phone: f.contact_phone.value.trim() || null
+      }));
+      contactId = c.id;
+    }
+    const deal = await api("/deals", json("POST", {
+      tenant_id: tenant,
+      title: f.title.value.trim(),
+      funnel_id: state.funnelId,
+      stage_id: +f.stage_id.value,
+      contact_id: contactId,
+      amount: +f.amount.value || 0,
+      responsible: f.responsible.value.trim() || null,
+      changed_by: "канбан",
+      comment: "создана с канбана"
+    }));
+    $("#modal").classList.remove("open");
+    await loadBoard();
+    location.href = "/crm/deal?id=" + deal.id;
+  } catch (err) {
+    $("#formErr").textContent = err.message;
+  }
+};
+
+function esc(s){return String(s??"").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function fmtDate(iso){ if(!iso) return ""; const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleDateString("ru-RU",{day:"2-digit",month:"2-digit"}); }
+
+boot();
+</script>
+</body>
+</html>

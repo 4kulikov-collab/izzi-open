@@ -1,0 +1,20 @@
+{% if tab.template %}{% include tab.template %}{% else %}
+<div class='soon'>
+<div class='soon__head'>
+<span class='soon__tag'>Подключаем</span>
+<h2 class='soon__h'>{{ tab.title }}</h2>
+{% if tab.source %}<div class='soon__src'>Источник цены: {{ tab.source }}</div>{% endif %}
+</div>
+<p class='soon__note'>{{ tab.note }}</p>
+{% if tab.bullets %}
+<ul class='soon__list'>
+{% for b in tab.bullets %}<li>{{ b }}</li>{% endfor %}
+</ul>
+{% endif %}
+<p class='soon__honest'>Пока источник не подключён, цен и наличия здесь не будет. Придуманная цифра на витрине оборачивается возвратами — поэтому вкладка честно говорит «скоро», а не показывает выдумку.</p>
+<div class='soon__cta'>
+<a class='btn btn--ghost' href='#lead'>Оставить заявку — подберём вручную</a>
+<a class='btn btn--ghost' href='/search?tab=tours'>Посмотреть туры с перелётом</a>
+</div>
+</div>
+{% endif %}

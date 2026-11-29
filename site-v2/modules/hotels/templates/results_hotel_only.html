@@ -1,0 +1,45 @@
+{# Выдача вкладки «Отели». Фрагмент: ждёт result, keep, tab.
+   Цена в карточке - это цена пакетного тура с перелётом: цена только за номер появится,
+   когда подключим Островок. Поэтому в подписи честно сказано, что именно за цифра. #}
+{% set bp = base_path|default('/search', true) %}
+<section aria-labelledby="res-hotels-h">
+  <h2 class="sr-only" id="res-hotels-h">Отели{% if tab and tab.title %}: {{ tab.title }}{% endif %}</h2>
+
+  {% if result and result['items'] %}
+  <div class="sortbar">
+    <span class="cat__count">Найдено отелей: <b>{{ '{:,}'.format(result.total|default(0, true)|int)|replace(',', ' ') }}</b></span>
+    <span class="sortbar__note">Цена в карточке — пакетный тур с перелётом. За номер пока не показываем: нет источника.</span>
+  </div>
+
+  <div class="hgrid">
+    {% for h in result['items'] %}{% include 'hotels/_card.html' %}{% endfor %}
+  </div>
+
+  {% if result.pages > 1 %}
+  <nav class="pager" aria-label="Страницы">
+    {% if result.page > 1 %}
+    <a class="pager__link" rel="prev" href="{{ bp }}?page={{ result.page - 1 }}{% for k, v in keep.items() %}&{{ k }}={{ v|urlencode }}{% endfor %}">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>&nbsp;Назад
+    </a>
+    {% else %}
+    <span class="pager__link" aria-disabled="true">Назад</span>
+    {% endif %}
+    <span class="pager__now" aria-current="page">Страница {{ result.page }} из {{ result.pages }}</span>
+    {% if result.page < result.pages %}
+    <a class="pager__link" rel="next" href="{{ bp }}?page={{ result.page + 1 }}{% for k, v in keep.items() %}&{{ k }}={{ v|urlencode }}{% endfor %}">
+      Вперёд&nbsp;<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
+    </a>
+    {% else %}
+    <span class="pager__link" aria-disabled="true">Вперёд</span>
+    {% endif %}
+  </nav>
+  {% endif %}
+
+  {% else %}
+  <div class="empty">
+    <h3 class="empty__title">По такому запросу отелей нет</h3>
+    <p class="empty__text">В выгрузке нет отелей под эти условия. Попробуйте другое направление или откройте каталог целиком.</p>
+    <a class="btn" href="/hotels">Открыть каталог отелей</a>
+  </div>
+  {% endif %}
+</section>

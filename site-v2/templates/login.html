@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{# Вход сотрудника. Приходят: error (строка или пусто, статус 401), необязательный username. #}
+{% set err = error|default('', true) %}
+
+{% block title %}Вход для сотрудников — {{ site_name }}{% endblock %}
+
+{% block main %}
+<section class="login" aria-labelledby="login-h">
+<h1 id="login-h">Вход для сотрудников</h1>
+<p>Раздел для сотрудников агентства. Туристам здесь делать нечего.</p>
+<form method="post" action="/login">
+<div class="field{% if err %} is-err{% endif %}">
+<label class="field__label" for="login-user">Логин</label>
+<input class="field__input" id="login-user" name="username" type="text" value="{{ username|default('', true) }}" required autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"{% if err %} aria-invalid="true" aria-describedby="login-err"{% endif %}>
+</div>
+<div class="field{% if err %} is-err{% endif %}">
+<label class="field__label" for="login-pass">Пароль</label>
+<input class="field__input" id="login-pass" name="password" type="password" required autocomplete="current-password"{% if err %} aria-invalid="true" aria-describedby="login-err"{% endif %}>
+</div>
+{% if err %}
+<div class="note note--err" id="login-err" role="alert">{{ err }}</div>
+{% endif %}
+<button class="btn btn--primary btn--wide" type="submit">Войти</button>
+</form>
+</section>
+{% endblock %}
+
+{# на странице входа заявка туриста не нужна #}
+{% block lead %}{% endblock %}

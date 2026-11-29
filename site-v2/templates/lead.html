@@ -1,0 +1,21 @@
+{# Полоса заявки в подвале каждой страницы. Подключается из base.html.
+   Своих переменных нет. hotel/price/back обнуляем намеренно: на странице отеля
+   в контексте может лежать объект отеля, в общую заявку он попадать не должен. #}
+<section class="lead" id="lead" aria-labelledby="lead-h">
+<div class="wrap">
+<div class="lead__box">
+<div class="lead__l">
+<h2 class="lead__h" id="lead-h">Не подобрали — подберём</h2>
+<p class="lead__p">Напишите, куда и когда хотите поехать. Посмотрим варианты вручную и вернёмся с ответом.</p>
+<ul class="lead__list">
+<li>Ответим в рабочее время</li>
+<li>Цену подтверждает оператор — до этого она предварительная</li>
+<li>Предоплата — только после подтверждения</li>
+</ul>
+</div>
+{% with compact = false, hotel = '', price = '', back = '' %}
+{% include '_lead_form.html' %}
+{% endwith %}
+</div>
+</div>
+</section>

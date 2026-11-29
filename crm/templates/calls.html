@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Звонки — мини-CRM</title>
+<style>
+  :root{--ink:#16202e;--mut:#6b7a90;--line:#e3e9f2;--bg:#f6f8fc;--card:#fff;
+        --acc:#0b6b5a;--warn:#b4530a;--bad:#b42318}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+  .wrap{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
+  header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  h1{font-size:21px;margin:0}
+  .sp{flex:1}
+  a.btn,button.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 12px;
+       color:var(--ink);text-decoration:none;font-size:14px;cursor:pointer}
+  .btn.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+  .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .card b{display:block;font-size:22px;line-height:1.1}
+  .card span{color:var(--mut);font-size:12.5px}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);
+        border-radius:12px;overflow:hidden}
+  th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);font-size:14px;vertical-align:top}
+  th{background:#f9fbfe;color:var(--mut);font-weight:600;font-size:12.5px;text-transform:uppercase;
+     letter-spacing:.03em}
+  tr:last-child td{border-bottom:0}
+  .dir{display:inline-block;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:600}
+  .dir.in{background:#e8f5ef;color:#0b6b5a}
+  .dir.out{background:#eef2fb;color:#2b4f9e}
+  .dur{color:var(--mut);font-variant-numeric:tabular-nums}
+  .tr{white-space:pre-wrap;color:#33475e;font-size:13.5px;max-width:640px}
+  .muted{color:var(--mut);font-size:13px}
+  .pill{border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600;display:inline-block}
+  .pill.ok{background:#e8f5ef;color:var(--acc)}
+  .pill.wait{background:#fff4e6;color:var(--warn)}
+  .pill.no{background:#fdeceb;color:var(--bad)}
+  details summary{cursor:pointer;color:var(--acc);font-size:13px}
+  .vlist{margin:8px 0 0;padding-left:18px;font-size:13.5px}
+  .vlist li{margin:3px 0}
+  .q{border-left:3px solid var(--line);padding-left:10px;color:#43566e;font-style:italic;margin:6px 0}
+  .empty{padding:26px;text-align:center;color:var(--mut);background:var(--card);
+         border:1px dashed var(--line);border-radius:12px}
+  @media(max-width:760px){
+    .cards{grid-template-columns:repeat(2,1fr)}
+    th:nth-child(3),td:nth-child(3){display:none}
+    h1{font-size:18px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Звонки</h1>
+    <span class="muted" id="rangeNote"></span>
+    <span class="sp"></span>
+    <a class="btn" href="/crm/script">Скрипт</a>
+    <a class="btn" href="/crm/">← к заявкам</a>
+  </header>
+
+  <div class="cards">
+    <div class="card"><b id="cAll">—</b><span>звонков</span></div>
+    <div class="card"><b id="cMin">—</b><span>минут на линии</span></div>
+    <div class="card"><b id="cRec">—</b><span>с записью</span></div>
+    <div class="card"><b id="cTxt">—</b><span>расшифровано</span></div>
+  </div>
+
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px" id="filters">
+    <button class="btn on" data-days="1">сегодня</button>
+    <button class="btn" data-days="7">неделя</button>
+    <button class="btn" data-days="30">месяц</button>
+    <button class="btn" id="onlyRec">только с записью</button>
+  </div>
+
+  <div id="list"><div class="empty">Загружаю…</div></div>
+</div>
+
+<script>
+const TENANT = 'travelhub63';
+let state = {days: 1, only_recorded: false};
+const fmt = (ts) => {
+  const d = new Date(ts * 1000);
+  return d.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'}) + ' ' +
+         d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+};
+const dur = (s) => s >= 60 ? Math.floor(s/60)+' м '+(s%60)+' с' : s+' с';
+const phone = (p) => (p||'').replace(/^\+7/, '+7 ').replace(/(\d{3})(\d{3})(\d{2})(\d{2})$/,'($1) $2-$3-$4');
+const esc = (s) => (s||'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+async function load() {
+  const q = new URLSearchParams({tenant_id: TENANT, days: state.days, limit: 200,
+                                 only_recorded: state.only_recorded});
+  const r = await fetch('/crm/api/calls/list?' + q).then(r=>r.json());
+  if (!r.ok) { document.getElementById('list').innerHTML = '<div class="empty">Не удалось загрузить</div>'; return; }
+  const s = r.summary || {};
+  document.getElementById('cAll').textContent = s['всего'] ?? 0;
+  document.getElementById('cMin').textContent = s['минут'] ?? 0;
+  document.getElementById('cRec').textContent = s['с_записью'] ?? 0;
+  document.getElementById('cTxt').textContent = s['расшифровано'] ?? 0;
+  document.getElementById('rangeNote').textContent = state.days === 1 ? 'за сегодня' :
+      state.days === 7 ? 'за неделю' : 'за месяц';
+
+  if (!r.calls.length) {
+    document.getElementById('list').innerHTML =
+      '<div class="empty">Звонков за период нет. Как только телефония отдаст историю — они появятся здесь.</div>';
+    return;
+  }
+  let h = '<table><thead><tr><th>Когда</th><th>Кто</th><th>Телефон</th><th>Длит.</th>' +
+          '<th>Запись и разговор</th></tr></thead><tbody>';
+  for (const c of r.calls) {
+    const dir = c.direction === 'in' ? '<span class="dir in">вход</span>' :
+                                       '<span class="dir out">исход</span>';
+    const rec = c.record_link
+      ? '<a class="btn" style="padding:4px 9px;font-size:12.5px" target="_blank" rel="noopener" href="' +
+        esc(c.record_link) + '">▶ слушать</a>'
+      : '<span class="muted">нет записи</span>';
+    let state_pill = '';
+    if (c.has_text) state_pill = '<span class="pill ok">расшифрован</span>';
+    else if (c.asr_state && c.asr_state.startsWith('нет доступа'))
+      state_pill = '<span class="pill no" title="' + esc(c.asr_state) + '">запись закрыта</span>';
+    else if ((c.duration_sec || 0) < 30)
+      state_pill = '<span class="pill wait" title="короче 30 секунд — не расшифровываем">короткий</span>';
+    else if (c.record_link) state_pill = '<span class="pill wait">ждёт расшифровки</span>';
+    const chev = c.has_text
+      ? '<details><summary>текст разговора</summary><div class="tr" id="tr-' + c.id + '">…</div></details>'
+      : '';
+    h += '<tr><td>' + fmt(c.start_ts) + '<br><span class="muted">' + dir + '</span></td>' +
+         '<td>' + esc(c.manager_name || ('менеджер ' + (c.manager_id || '—'))) + '</td>' +
+         '<td class="muted">' + esc(phone(c.phone)) + '</td>' +
+         '<td class="dur">' + dur(c.duration_sec || 0) + '</td>' +
+         '<td>' + rec + ' ' + state_pill + chev + '</td></tr>';
+  }
+  h += '</tbody></table>';
+  document.getElementById('list').innerHTML = h;
+
+  document.querySelectorAll('details').forEach(d => {
+    d.addEventListener('toggle', async () => {
+      if (!d.open) return;
+      const id = d.querySelector('.tr').id.replace('tr-','');
+      const box = d.querySelector('.tr');
+      if (box.dataset.loaded) return;
+      const one = await fetch('/crm/api/calls/' + id + '?tenant_id=' + TENANT).then(r=>r.json());
+      box.textContent = (one.call && one.call.transcript) || 'текста нет';
+      box.dataset.loaded = '1';
+    });
+  });
+}
+
+document.querySelectorAll('#filters [data-days]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#filters [data-days]').forEach(x => x.classList.remove('on'));
+  b.classList.add('on'); state.days = +b.dataset.days; load();
+});
+document.getElementById('onlyRec').onclick = (e) => {
+  state.only_recorded = !state.only_recorded;
+  e.target.classList.toggle('on', state.only_recorded);
+  load();
+};
+load();
+</script>
+</body>
+</html>

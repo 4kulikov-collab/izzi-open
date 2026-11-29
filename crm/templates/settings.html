@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Настройки — TravelHub63 CRM</title>
+<style>
+  :root{--bg:#f4f6f9;--card:#fff;--ink:#1a2233;--muted:#6b7691;--line:#e2e7f0;--acc:#2f6df6;--danger:#d64545;--ok:#1f9d55}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+  header{background:#fff;border-bottom:1px solid var(--line);padding:14px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  header h1{font-size:17px;margin:0;font-weight:650}
+  header .sub{color:var(--muted);font-size:13px}
+  header .grow{flex:1}
+  a.back{color:var(--acc);text-decoration:none;font-size:14px}
+  .wrap{max-width:1080px;margin:0 auto;padding:18px}
+  .tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+  .tabs button{border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 15px;border-radius:10px;cursor:pointer;font-size:14px}
+  .tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+  .card h3{margin:0 0 4px;font-size:16px}
+  .card .meta{color:var(--muted);font-size:13px;margin-bottom:10px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+  label.f{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+  input[type=text],textarea,select{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:9px;font:inherit;background:#fbfcfe;color:var(--ink)}
+  textarea{min-height:120px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;line-height:1.5}
+  button.act{border:0;border-radius:9px;padding:9px 14px;font:inherit;cursor:pointer;background:var(--acc);color:#fff}
+  button.ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
+  button.danger{background:#fff;border:1px solid #f0c9c9;color:var(--danger)}
+  button:disabled{opacity:.5;cursor:default}
+  .pill{display:inline-block;background:#eef3ff;color:#2f4d99;border-radius:99px;padding:2px 9px;font-size:12px;margin-left:6px}
+  .pill.ok{background:#e7f7ee;color:#1f7a4d}
+  .pill.soon{background:#fff4e5;color:#8a4b12}
+  .pill.bad{background:#fdeaea;color:#b32d2d}
+  .reg{font-size:12.5px}
+  .reg a{color:var(--acc);text-decoration:none}
+  .muted{color:var(--muted)}
+  .editor{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+  .toast{position:fixed;right:16px;bottom:16px;background:#1a2233;color:#fff;padding:11px 16px;border-radius:10px;opacity:0;transition:.25s;font-size:14px;z-index:50}
+  .toast.on{opacity:1}
+  .warn{background:#fff7ed;border:1px solid #fde3c4;color:#8a4b12;padding:10px 12px;border-radius:10px;font-size:13.5px;margin-bottom:14px}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="/crm/">← к заявкам</a>
+  <h1>Настройки системы</h1>
+  <span class="sub">реквизиты, туроператоры, документы</span>
+  <span class="grow"></span>
+  <span id="who" class="sub"></span>
+</header>
+
+<div class="wrap">
+  <div id="deny" class="warn" style="display:none">
+    Настройки меняет только собственник системы. Войди в CRM владельцем и открой эту страницу снова.
+  </div>
+
+  <div class="tabs">
+    <button data-tab="req" class="on">Юрлица</button>
+    <button data-tab="op">Туроператоры</button>
+    <button data-tab="doc">Документы</button>
+  </div>
+
+  <!-- ЮРЛИЦА -->
+  <section id="tab-req">
+    <div class="row" style="margin-bottom:12px">
+      <button class="act" onclick="editReq(null)">+ Добавить юрлицо</button>
+      <span class="muted">Данные отсюда подставляются в договор, счёт и акт.</span>
+    </div>
+    <div id="reqList"></div>
+  </section>
+
+  <!-- ТУРОПЕРАТОРЫ -->
+  <section id="tab-op" style="display:none">
+    <div class="row" style="margin-bottom:12px">
+      <button class="act" onclick="editOp(null)">+ Добавить туроператора</button>
+      <button class="act ghost" onclick="syncAll()">Подтянуть из реестра</button>
+      <span class="muted" id="regMeta">Реестровый номер и финобеспечение печатаются в приложении № 2.</span>
+    </div>
+    <h3>Мои туроператоры</h3>
+    <div id="opList"></div>
+    <h3 style="margin-top:22px">Все операторы реестра</h3>
+    <div class="row" style="margin-bottom:12px">
+      <input id="regQ" placeholder="Поиск по реестру: название, РТО или ОГРН" style="min-width:320px"
+             oninput="regFind(this.value)">
+      <label class="muted"><input type="checkbox" id="regOurs" onchange="regFind(document.getElementById('regQ').value)"> только мои</label>
+      <span class="muted" id="regCount"></span>
+    </div>
+    <div id="regList"></div>
+  </section>
+
+  <!-- ДОКУМЕНТЫ -->
+  <section id="tab-doc" style="display:none">
+    <div class="row" style="margin-bottom:12px">
+      <button class="act" onclick="newDoc()">+ Новый документ</button>
+      <span class="muted">Можно править текст, загрузить свой файл (pdf, docx, txt) или удалить. Каждая правка сохраняется как версия.</span>
+    </div>
+    <div id="docList"></div>
+  </section>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+let SCHEMA = {requisites: [], operators: [], kinds: []};
+let REQ = [], OP = [], DOCS = [];
+
+function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('on');setTimeout(()=>el.classList.remove('on'),2200)}
+function esc(s){return (s==null?'':String(s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+async function api(url, opt){
+  const r = await fetch(url, Object.assign({credentials:'same-origin', headers:{'Content-Type':'application/json'}}, opt||{}));
+  if(r.status===401){document.getElementById('deny').style.display='block';document.getElementById('deny').textContent='Нужен вход в CRM. Открой /crm/ и войди.';throw new Error('401')}
+  if(r.status===403){document.getElementById('deny').style.display='block';throw new Error('403')}
+  if(!r.ok){let t=await r.text();throw new Error(t)}
+  const ct=r.headers.get('content-type')||'';
+  return ct.includes('json')?r.json():r;
+}
+
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  ['req','op','doc'].forEach(t=>document.getElementById('tab-'+t).style.display=(t===b.dataset.tab?'':'none'));
+});
+
+// ---------- юрлица ----------
+function reqCard(r){
+  const d=document.createElement('div'); d.className='card';
+  d.innerHTML=`<h3>${esc(r.full_name)} ${r.is_default?'<span class="pill">по умолчанию</span>':''}</h3>
+    <div class="meta">${esc(r.agent_reg_number||'РТА не указан')} · ИНН ${esc(r.inn||'—')} · ${esc(r.bank_name||'банк не указан')}</div>
+    <div class="row"><button class="act ghost" data-a="edit">Изменить</button><button class="danger" data-a="del">Удалить</button></div>`;
+  d.querySelector('[data-a=edit]').onclick=()=>editReq(r);
+  d.querySelector('[data-a=del]').onclick=async()=>{
+    if(!confirm('Удалить юрлицо «'+r.full_name+'»?'))return;
+    await api('/crm/api/requisites/'+r.id,{method:'DELETE'}); toast('удалено'); loadReq();
+  };
+  return d;
+}
+function editReq(r){
+  const box=document.createElement('div'); box.className='card';
+  box.innerHTML=`<h3>${r?'Изменить юрлицо':'Новое юрлицо'}</h3><div class="grid"></div>
+    <div class="row"><label class="muted"><input type="checkbox" id="def" ${r&&r.is_default?'checked':''}> использовать по умолчанию</label></div>
+    <div class="row"><button class="act" data-a="save">Сохранить</button><button class="ghost" data-a="cancel">Отмена</button></div>`;
+  const grid=box.querySelector('.grid');
+  SCHEMA.requisites.forEach(([k,label])=>{
+    const w=document.createElement('div');
+    w.innerHTML=`<label class="f">${esc(label)}</label><input type="text" data-k="${k}" value="${esc(r?r[k]:'')}">`;
+    grid.appendChild(w);
+  });
+  box.querySelector('[data-a=cancel]').onclick=()=>box.remove();
+  box.querySelector('[data-a=save]').onclick=async()=>{
+    const body={id:r?r.id:null,is_default:box.querySelector('#def').checked};
+    box.querySelectorAll('input[data-k]').forEach(i=>body[i.dataset.k]=i.value);
+    await api('/crm/api/requisites',{method:'POST',body:JSON.stringify(body)});
+    toast('сохранено'); box.remove(); loadReq();
+  };
+  document.getElementById('reqList').prepend(box);
+}
+async function loadReq(){
+  REQ=await api('/crm/api/requisites');
+  const box=document.getElementById('reqList'); box.querySelectorAll('.card').forEach(c=>c.remove());
+  REQ.forEach(r=>box.appendChild(reqCard(r)));
+}
+
+// ---------- туроператоры ----------
+const GSTATE={ok:['ok','сверено с реестром'],soon:['soon','скоро истекает'],
+  expired:['bad','финобеспечение истекло'],missing:['bad','нет сверки с реестром']};
+function opCard(o){
+  const d=document.createElement('div'); d.className='card';
+  const g=GSTATE[o.guarantee_state]||GSTATE.missing;
+  const regLine=o.registry_checked_at
+    ? `Реестр ЕФРТ: сверено ${esc(o.registry_checked_at)}` +
+      (o.reg_agent_number?` · ${esc(String(o.reg_agent_number).replace(/^РТА\s*/,'РТА '))}`:'') +
+      (o.inn?` · ИНН ${esc(o.inn)}`:'') +
+      (o.ogrn?` · ОГРН ${esc(o.ogrn)}`:'') +
+      (o.registry_spheres?` · ${esc(o.registry_spheres)}`:'') +
+      (o.registry_url?` · <a href="${esc(o.registry_url)}" target="_blank">карточка в реестре</a>`:'')
+    : 'В реестре не сверялся — финобеспечение в реестре не подтверждено.';
+  const cacheLine = o.cache_checked_at
+    ? `Кеш: сведения реестра от ${esc(String(o.cache_checked_at).slice(0,16))}, обновим ${esc(o.cache_until||'')}` +
+      (o.cache_hits?` · выдано из кеша ${o.cache_hits} раз`:'') +
+      (o.cache_fresh?' · сеть не нужна':' · пора обновить')
+    : 'Кеша нет — нажми «Сверить с реестром», дальше договоры собираются без обращений к реестру.';
+  d.innerHTML=`<h3>${esc(o.name)} <span class="pill ${g[0]}">${g[1]}</span></h3>
+    <div class="meta">${esc(o.reg_number||'РТО не указан')} · ${esc(o.full_name||'')}</div>
+    <div class="meta">${esc(o.guarantee_text||'')}${o.guarantee_amount?(o.guarantee_amount==='не требуется'?' · финобеспечение не требуется':' · '+esc(o.guarantee_amount)+' ₽'):''}${o.guarantee_scope?' · '+esc(o.guarantee_scope):''}${o.guarantee_company?' · '+esc(o.guarantee_company):''}</div>
+    <div class="meta reg">${regLine}</div>
+    <div class="meta reg">${cacheLine}</div>
+    <div class="row">
+      <button class="act" data-a="sync">Сверить с реестром</button>
+      <button class="act ghost" data-a="extract" ${o.registry_subject_id?'':'disabled'}>Выписка ЕФРТ</button>
+      <button class="act ghost" data-a="edit">Изменить</button>
+      <button class="danger" data-a="del">Удалить</button>
+    </div>`;
+  d.querySelector('[data-a=sync]').onclick=async(ev)=>{
+    const b=ev.target; b.disabled=true; b.textContent='Сверяю…';
+    try{
+      const j=await api('/crm/api/operators/'+o.id+'/registry-sync',{method:'POST',body:JSON.stringify({query:o.reg_number||o.inn||o.name})});
+      toast('сверено: '+j.reg_number+', '+(j.guarantee?j.guarantee.text:''));
+      loadOp();
+    }catch(e){
+      b.disabled=false; b.textContent='Сверить с реестром';
+      toast('реестр не ответил — попробуй ещё раз');
+    }
+  };
+  d.querySelector('[data-a=extract]').onclick=()=>window.open('/crm/api/operators/'+o.id+'/extract','_blank');
+  d.querySelector('[data-a=edit]').onclick=()=>editOp(o);
+  d.querySelector('[data-a=del]').onclick=async()=>{
+    if(!confirm('Удалить туроператора «'+o.name+'»?'))return;
+    await api('/crm/api/operators/'+o.id,{method:'DELETE'}); toast('удалено'); loadOp();
+  };
+  return d;
+}
+function editOp(o){
+  const box=document.createElement('div'); box.className='card';
+  box.innerHTML=`<h3>${o?'Изменить туроператора':'Новый туроператор'}</h3><div class="grid"></div>
+    <div class="row"><button class="act" data-a="save">Сохранить</button><button class="ghost" data-a="cancel">Отмена</button></div>
+    <div class="row"><button class="ghost" data-a="upload">Приложить договор с туроператором (pdf)</button><span class="muted" id="upRes"></span></div>`;
+  const grid=box.querySelector('.grid');
+  SCHEMA.operators.forEach(([k,label])=>{
+    const w=document.createElement('div');
+    w.innerHTML=`<label class="f">${esc(label)}</label><input type="text" data-k="${k}" value="${esc(o?o[k]:'')}">`;
+    grid.appendChild(w);
+  });
+  box.querySelector('[data-a=cancel]').onclick=()=>box.remove();
+  box.querySelector('[data-a=save]').onclick=async()=>{
+    const body={id:o?o.id:null};
+    box.querySelectorAll('input[data-k]').forEach(i=>body[i.dataset.k]=i.value);
+    await api('/crm/api/operators',{method:'POST',body:JSON.stringify(body)});
+    toast('сохранено'); box.remove(); loadOp();
+  };
+  box.querySelector('[data-a=upload]').onclick=async()=>{
+    const inp=document.createElement('input'); inp.type='file'; inp.accept='.pdf,.docx,.txt';
+    inp.onchange=async()=>{
+      const fd=new FormData(); fd.append('file',inp.files[0]);
+      const r=await fetch('/crm/api/doc-templates',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({name:'Договор с туроператором — '+(o?o.name:'новый'),kind:'other'})});
+      const j=await r.json();
+      const rr=await fetch('/crm/api/doc-templates/'+j.id+'/upload',{method:'POST',credentials:'same-origin',body:fd});
+      const jj=await rr.json();
+      box.querySelector('#upRes').textContent='загружено, символов: '+(jj.chars||0);
+    };
+    inp.click();
+  };
+  document.getElementById('opList').prepend(box);
+}
+async function loadOp(){
+  OP=await api('/crm/api/operators');
+  const box=document.getElementById('opList'); box.querySelectorAll('.card').forEach(c=>c.remove());
+  OP.forEach(o=>box.appendChild(opCard(o)));
+}
+
+// ---------- реестр туроператоров ----------
+let REG_T=null, REG_TIMER=null;
+async function regMetaLoad(){
+  const d=await api('/crm/api/registry/operators?limit=1');
+  const s=d.last_sync, m=document.getElementById('regMeta');
+  if(s){ m.textContent=`Реестр: ${s.total} операторов, сверено ${s.synced_at}. Следующая сверка — раз в месяц.`; }
+  else { m.textContent='Реестр ещё не загружен — нажмите «Подтянуть из реестра».'; }
+}
+async function syncAll(){
+  const m=document.getElementById('regMeta');
+  m.textContent='Тяну перечень из реестра…';
+  try{
+    const r=await api('/crm/api/registry/sync-all',{method:'POST',body:'{}'});
+    m.textContent=`Реестр: ${r.total} операторов. Новых ${r.added}, вернулось ${r.returned}, исчезло ${r.gone}. Сверено ${r.synced_at}.`;
+    toast('реестр обновлён');
+    regFind(document.getElementById('regQ').value);
+  }catch(e){ m.textContent='Реестр не ответил: '+e.message; }
+}
+function regFind(q){
+  clearTimeout(REG_TIMER);
+  REG_TIMER=setTimeout(async()=>{
+    const ours=document.getElementById('regOurs').checked?1:0;
+    const d=await api('/crm/api/registry/operators?q='+encodeURIComponent(q||'')+'&ours='+ours+'&limit=12');
+    const box=document.getElementById('regList');
+    const tot=(d.last_sync&&d.last_sync.total)||'';
+    document.getElementById('regCount').textContent = d.items.length
+      ? (q||ours ? `найдено ${d.items.length}` : `показаны первые ${d.items.length}${tot?' из '+tot:''} — уточните запрос`)
+      : 'ничего не найдено';
+    box.innerHTML='';
+    d.items.forEach(it=>{
+      const c=document.createElement('div'); c.className='card';
+      c.innerHTML=`<h3>${esc(it.name)} ${it.ours?'<span class="pill ok">в работе</span>':''}
+          ${it.in_registry?'':'<span class="pill warn">нет в реестре</span>'}</h3>
+        <div class="meta">${esc(it.reg_number||'')} · ОГРН ${esc(it.ogrn||'')}${it.details_at?' · данные сверены '+esc(it.details_at):''}</div>
+        <div class="row"><button class="act ghost" data-a="take">${it.operator_id?'Открыть карточку':'Взять в работу с данными'}</button></div>`;
+      c.querySelector('[data-a=take]').onclick=async()=>{
+        c.querySelector('button').textContent='тяну данные…';
+        try{
+          const r=await api('/crm/api/registry/operators/'+it.efrt_uuid+'/add',{method:'POST',body:'{}'});
+          if(r.ok===false){ toast(r.error||'реестр не дал данные'); }
+          else { toast('данные из реестра подтянуты'); }
+          await loadOp(); regFind(document.getElementById('regQ').value);
+        }catch(e){ toast(e.message); }
+      };
+      box.appendChild(c);
+    });
+  },250);
+}
+
+// ---------- документы ----------
+const KIND={contract:'Договор',act:'Акт',consent:'Согласие',invoice:'Счёт',other:'Другое'};
+function docCard(d){
+  const c=document.createElement('div'); c.className='card';
+  c.innerHTML=`<h3>${esc(d.name)} <span class="pill">${KIND[d.kind]||d.kind}</span></h3>
+    <div class="meta">версия ${d.version} · обновлён ${esc(d.updated_at||'')} ${d.updated_by?'· '+esc(d.updated_by):''} · ${d.body_len||0} симв.</div>
+    <div class="row">
+      <button class="act ghost" data-a="edit">Открыть и править</button>
+      <button class="act ghost" data-a="upload">Загрузить файл</button>
+      ${d.file_name?`<button class="act ghost" data-a="file">Скачать ${esc(d.file_name)}</button>`:''}
+      <button class="act ghost" data-a="ver">История версий</button>
+      <button class="danger" data-a="del">Удалить</button>
+    </div>
+    <div class="editor" style="display:none">
+      <div class="row">
+        <div style="flex:1;min-width:180px"><label class="f">Название</label><input type="text" data-k="name" value="${esc(d.name)}"></div>
+        <div><label class="f">Тип</label><select data-k="kind">${SCHEMA.kinds.map(([k,l])=>`<option value="${k}" ${k===d.kind?'selected':''}>${l}</option>`).join('')}</select></div>
+      </div>
+      <label class="f" style="margin-top:10px">Текст документа — поля в фигурных скобках подставятся из заявки</label>
+      <textarea data-k="body"></textarea>
+      <div class="row"><button class="act" data-a="save">Сохранить новую версию</button><button class="ghost" data-a="preview">Собрать PDF по заявке</button><input type="text" data-k="deal" placeholder="номер заявки, напр. 108" style="max-width:180px"></div>
+      <div class="hist muted" style="margin-top:10px"></div>
+    </div>`;
+  const ed=c.querySelector('.editor');
+  const ta=c.querySelector('textarea');
+  const btn=(a)=>c.querySelector(`[data-a="${a}"]`);
+  btn('edit').onclick=async()=>{
+    ed.style.display=ed.style.display==='none'?'':'none';
+    if(ed.style.display===''){const full=await api('/crm/api/doc-templates/'+d.id);ta.value=full.body||''}
+  };
+  btn('save').onclick=async()=>{
+    await api('/crm/api/doc-templates/'+d.id,{method:'POST',body:JSON.stringify({name:c.querySelector('[data-k=name]').value,kind:c.querySelector('[data-k=kind]').value,body:ta.value})});
+    toast('новая версия сохранена'); loadDocs();
+  };
+  btn('upload').onclick=()=>{
+    const inp=document.createElement('input'); inp.type='file'; inp.accept='.pdf,.docx,.txt';
+    inp.onchange=async()=>{
+      const fd=new FormData(); fd.append('file',inp.files[0]);
+      const r=await fetch('/crm/api/doc-templates/'+d.id+'/upload',{method:'POST',credentials:'same-origin',body:fd});
+      if(!r.ok){toast('не загрузилось');return}
+      toast('файл загружен, текст обновлён'); loadDocs();
+    };
+    inp.click();
+  };
+  if(btn('file')) btn('file').onclick=()=>window.open('/crm/api/doc-templates/'+d.id+'/file','_blank');
+  btn('ver').onclick=async()=>{
+    const v=await api('/crm/api/doc-templates/'+d.id+'/versions');
+    c.querySelector('.hist').innerHTML='<b>Версии:</b><br>'+v.map(x=>`v${x.version} · ${esc(x.created_at)} · ${esc(x.created_by||'')} · ${esc(x.note||'')} (${x.body_len||0} симв.)`).join('<br>');
+  };
+  btn('preview').onclick=async()=>{
+    const deal=c.querySelector('[data-k=deal]').value.trim();
+    if(!deal){toast('укажи номер заявки');return}
+    const r=await fetch('/crm/api/contracts/render',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({deal_id:Number(deal),template_id:d.id})});
+    if(!r.ok){toast('не собралось: '+(await r.text()).slice(0,120));return}
+    const b=await r.blob(); window.open(URL.createObjectURL(b),'_blank');
+  };
+  btn('del').onclick=async()=>{
+    if(!confirm('Удалить документ «'+d.name+'»? Версии останутся в журнале.'))return;
+    await api('/crm/api/doc-templates/'+d.id,{method:'DELETE'}); toast('удалено'); loadDocs();
+  };
+  return c;
+}
+async function loadDocs(){
+  DOCS=await api('/crm/api/doc-templates');
+  const box=document.getElementById('docList'); box.querySelectorAll('.card').forEach(c=>c.remove());
+  DOCS.forEach(d=>box.appendChild(docCard(d)));
+}
+async function newDoc(){
+  const name=prompt('Название документа:'); if(!name)return;
+  await api('/crm/api/doc-templates',{method:'POST',body:JSON.stringify({name:name,kind:'contract',body:''})});
+  toast('создан'); loadDocs();
+}
+
+// ---------- старт ----------
+(async()=>{
+  SCHEMA=await api('/crm/api/settings/schema');
+  try{const me=await api('/crm/api/me');document.getElementById('who').textContent=(me.name||me.login)+' · '+me.role}catch(e){}
+  loadReq(); loadOp(); loadDocs(); regMetaLoad(); regFind('');
+})();
+</script>
+</body>
+</html>

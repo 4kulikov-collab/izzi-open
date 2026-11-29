@@ -1,0 +1,112 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Моя страница — IzzI</title>
+<link rel="stylesheet" href="shared/app.css">
+<style>
+  /* только то, чего нет в общем app.css */
+  .head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .me{display:flex;align-items:flex-start;gap:18px;flex-wrap:wrap}
+  .me .who{min-width:0;flex:1}
+  .who .nm{font-size:21px;font-weight:700;line-height:1.25;color:var(--brand)}
+  .contact{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:14px}
+  .contact a{border-bottom:1px dashed #cfdde4}
+  .contact a:hover{color:var(--accent)}
+  .intro{margin:10px 0 0;font-size:15px;max-width:62ch}
+  .intro.draft{border-left:3px solid var(--accent);background:#fff8f1;padding:8px 0 8px 12px;border-radius:0 8px 8px 0}
+  .fld{display:grid;gap:5px;font-size:12.5px;color:var(--muted)}
+  .fld textarea{width:100%;resize:vertical;min-height:96px;line-height:1.5}
+  /* предпросмотр карточки ровно 520 px — как в подборке у туриста */
+  .preview{width:520px;max-width:100%;padding:0;overflow:hidden}
+  .pcard{display:flex;align-items:flex-start;gap:14px;padding:16px}
+  .pcard .pbody{min-width:0}
+  .pnm{font-weight:700;color:var(--brand);line-height:1.3}
+  .pintro{margin:8px 0 0;font-size:14px;line-height:1.5}
+  .pintro.draft{border-left:3px solid var(--accent);padding-left:10px}
+  .pmeta{margin-top:10px;font-size:12.5px;color:var(--muted)}
+  .tool{background:#fffaf4;border-color:#f0c58d}
+</style></head><body>
+<div id="nav"></div>
+
+<div class="wrap">
+  <div class="head">
+    <div>
+      <h1>Моя страница</h1>
+      <div class="sub">Фото и текст, которые турист видит в подборке</div>
+    </div>
+    <a class="btn" href="kabinet.html">Кабинет</a>
+  </div>
+
+  <div class="card" style="margin-top:6px">
+    <div class="me">
+      <div class="avatar lg" id="photo" role="img" aria-label="Фото менеджера"></div>
+      <div class="who">
+        <div class="nm" id="name">…</div>
+        <div class="sub" id="role">…</div>
+        <p class="intro" id="intro"></p>
+        <div class="sub" id="draftTag" style="display:none;color:var(--bad);margin-top:6px">
+          Черновик из запроса — в профиле пока старый текст</div>
+
+        <!-- сохранение черновика: внутренняя часть, видна менеджеру -->
+        <div data-b2b id="saveWrap" style="margin-top:10px">
+          <div class="row" id="saveRow" style="display:none">
+            <button class="btn primary sm" id="save" type="button">Сохранить в профиль</button>
+            <span class="sub" id="saveNote" role="status">ещё не сохранено</span>
+          </div>
+        </div>
+
+        <div class="contact" id="contact"></div>
+        <div class="row" style="margin-top:12px">
+          <a class="btn primary" id="tg" target="_blank" rel="noopener">Написать в Telegram</a>
+          <a class="btn" id="tel">Позвонить</a>
+        </div>
+      </div>
+    </div>
+    <div class="stamp">Так карточка выглядит в подборке: фото слева, текст рядом.</div>
+  </div>
+
+  <!-- внутренний инструмент: поле запроса и генератор текста -->
+  <div data-b2b id="genWrap" style="margin-top:14px">
+    <div class="card tool">
+      <h3>Текст из запроса туриста</h3>
+      <div class="sub">Вставьте запрос — соберу текст «от менеджера» и покажу его рядом с фото.</div>
+      <label class="fld" style="margin-top:12px">Запрос туриста
+        <textarea class="input" id="req" spellcheck="false"
+          placeholder="Семья с ребёнком 6 лет, хочется тихо, нужен риф, бюджет до 120 000 на всех"></textarea>
+      </label>
+      <div class="row" style="margin-top:10px">
+        <button class="btn primary" id="gen" type="button">Сгенерировать текст</button>
+        <span class="sub" id="genNote">текст появится рядом с фото, выше кнопки сохранения</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="eyeHint" style="display:none;margin-top:14px">
+    <div class="row" style="justify-content:space-between;width:100%">
+      <div><b>Внутренний блок скрыт.</b> <span class="sub">Поле «Запрос туриста» и сохранение текста — для менеджера.</span></div>
+      <button class="btn sm primary" id="eyeOn" type="button">Показать инструмент</button>
+    </div>
+  </div>
+
+  <h2>Предпросмотр карточки · 520 px</h2>
+  <div class="card preview">
+    <div class="pcard">
+      <div class="avatar lg" id="pPhoto" role="img" aria-label="Фото менеджера"></div>
+      <div class="pbody">
+        <div class="pnm" id="pName">…</div>
+        <div class="sub" id="pRole">…</div>
+        <p class="pintro" id="pIntro"></p>
+        <div class="pmeta" id="pMeta"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row" style="margin-top:18px">
+    <a class="btn" href="kabinet.html">Кто я и мои цифры</a>
+    <a class="btn" href="lists.html">Мои подборки</a>
+  </div>
+</div>
+
+<script src="shared/store.js"></script>
+<script src="shared/nav.js"></script>
+<script src="manager.js"></script>
+</body></html>

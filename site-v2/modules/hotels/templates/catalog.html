@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+
+{# ── помощники ─────────────────────────────────────────────────────── #}
+{# число с пробелами между разрядами #}
+{% macro num(n) %}{{ '{:,}'.format(n|int)|replace(',', ' ') }}{% endmacro %}
+{# склонение: plural(5, 'отель', 'отеля', 'отелей') #}
+{% macro plural(n, one, few, many) %}{% set n = n|int %}{% if n % 10 == 1 and n % 100 != 11 %}{{ one }}{% elif n % 10 >= 2 and n % 10 <= 4 and (n % 100 < 12 or n % 100 > 14) %}{{ few }}{% else %}{{ many }}{% endif %}{% endmacro %}
+{# ссылка на каталог: сохраняет keep, кроме ключей из drop; extra — готовая пара «ключ=значение» #}
+{% macro url(drop=[], extra='') -%}
+{%- set ns = namespace(parts=[]) -%}
+{%- for k, v in keep.items() if k not in drop and v is not none and v != '' -%}
+{%- set ns.parts = ns.parts + [k ~ '=' ~ (v|string|urlencode)] -%}
+{%- endfor -%}
+{%- if extra %}{% set ns.parts = ns.parts + [extra] %}{% endif -%}
+{{ base_path }}{% if ns.parts %}?{{ ns.parts|join('&') }}{% endif %}
+{%- endmacro %}
+
+{% set total = result.total|default(0, true)|int %}
+{% set sort = params.sort or 'popular' %}
+{% set stars_now = (params.stars or '')|string %}
+{% set sea_now = (params.sea_max or '')|string %}
+{% set heading = (result.tag.title if result.tag else 'Отели и туры') ~ (' — ' ~ params.country if params.country else '') %}
+
+{% block title %}{{ heading }}{% if result.page and result.page > 1 %} — страница {{ result.page }}{% endif %} — {{ site_name }}{% endblock %}
+
+{% block meta %}
+{% if noindex %}<meta name="robots" content="noindex,follow">{% endif %}
+<link rel="canonical" href="{{ site_url|default('', true) }}{{ canonical|default(base_path) }}">
+<meta name="description" content="{{ heading }}: {{ total }} {{ plural(total, 'отель', 'отеля', 'отелей') }}. Цена из выгрузки туроператора; состав группы и дата вылета указаны на карточке.">
+{% endblock %}
+
+{% block main %}
+{# с JS фильтры на телефоне становятся шторкой; без JS остаются обычной формой на странице #}
+<script>document.documentElement.classList.add('js')</script>
+
+<div class="wrap">
+  <nav class="crumbs" aria-label="Хлебные крошки">
+    <a href="/">Главная</a><span aria-hidden="true">/</span>
+    {% if chips %}
+    <a href="{{ base_path }}">Отели</a><span aria-hidden="true">/</span><span>{{ heading }}</span>
+    {% else %}
+    <span>Отели</span>
+    {% endif %}
+  </nav>
+
+  {# всё, что меняется при смене фильтра, лежит внутри #cat: site.js подменяет этот блок целиком #}
+  <div class="cat" id="cat" data-title="{{ heading }} — {{ site_name }}">
+    <header class="cat__head">
+      <h1 class="cat__title">{{ heading }}</h1>
+      <p class="cat__count" id="cat-count" tabindex="-1">
+        {% if total %}
+        <b>{{ num(total) }}</b> {{ plural(total, 'отель', 'отеля', 'отелей') }}
+        {%- if chips and hotels_total %} из {{ num(hotels_total) }} в каталоге{% endif %}. Цена — из выгрузки туроператора.
+        {% else %}
+        По этому фильтру сейчас нет отелей.
+        {% endif %}
+      </p>
+      {% if result.tag %}
+      <p class="cat__rule">Как собрана подборка «{{ result.tag.title }}»: {{ result.tag.rule }}.</p>
+      {% endif %}
+    </header>
+
+    {# ── панель над выдачей: кнопка шторки, активные фильтры, сортировка ── #}
+    <div class="cat__bar">
+      <button class="btn cat__filters-btn" type="button" data-sheet-open aria-controls="filters" aria-expanded="false">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2 4h12M4.5 8h7M7 12h2"/></svg>
+        Фильтры{% if chips %} · {{ chips|length }}{% endif %}
+      </button>
+
+      {% if chips %}
+      <ul class="chips chips--active" aria-label="Активные фильтры">
+        {% for c in chips %}
+        <li>
+          <a class="chip chip--x" href="{{ c.href }}" data-live rel="nofollow">
+            <span class="sr-only">Снять фильтр: </span>{{ c.label }}
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6"/></svg>
+          </a>
+        </li>
+        {% endfor %}
+        {% if chips|length > 1 %}
+        <li><a class="chips__reset" href="{{ reset_href }}" data-live rel="nofollow">Сбросить все</a></li>
+        {% endif %}
+      </ul>
+      {% endif %}
+
+      {% if total %}
+      <nav class="sortbar" aria-label="Сортировка">
+        {% for key, label in [('popular', 'Сначала популярные'), ('price', 'Сначала дешёвые'), ('price_desc', 'Дорогие'), ('rating', 'По оценке')] %}
+        <a class="sortbar__item{% if sort == key %} is-on{% endif %}" href="{{ url(drop=['sort', 'page'], extra=('sort=' ~ key) if key != 'popular' else '') }}"
+           {%- if sort == key %} aria-current="true"{% endif %} data-live rel="nofollow">{{ label }}</a>
+        {% endfor %}
+      </nav>
+      {% endif %}
+    </div>
+
+    <div class="cat__layout">
+      {# ── фильтры: с 900px — колонка слева, на телефоне — шторка снизу ── #}
+      <div class="veil" data-sheet-close hidden></div>
+      <aside class="filters" id="filters" aria-label="Фильтры">
+        <div class="filters__head">
+          <h2 class="filters__heading">Фильтры</h2>
+          <button class="filters__close" type="button" data-sheet-close aria-label="Закрыть фильтры">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l10 10M14 4L4 14"/></svg>
+          </button>
+        </div>
+
+        <form class="filters__body" id="filters-form" method="get" action="{{ base_path }}" data-count-url="{{ base_path }}/count">
+          {# то, что не редактируется в форме, но не должно потеряться #}
+          {% if params.q %}<input type="hidden" name="q" value="{{ params.q }}">{% endif %}
+          {% if sort != 'popular' %}<input type="hidden" name="sort" value="{{ sort }}">{% endif %}
+          {% for k, v in carry.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+
+          <div class="filters__scroll">
+            <div class="filters__group">
+              <label class="filters__title" for="f-country">Страна</label>
+              <select class="field" id="f-country" name="country" data-reload>
+                <option value="">Все страны</option>
+                {% for c in facets.keys() %}
+                <option value="{{ c }}"{% if c == params.country %} selected{% endif %}>{{ c }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="filters__group">
+              {% if params.country and facets.get(params.country) %}
+              <label class="filters__title" for="f-region">Курорт</label>
+              <select class="field" id="f-region" name="region">
+                <option value="">Все курорты</option>
+                {% for r in facets[params.country] %}
+                <option value="{{ r }}"{% if r == params.region %} selected{% endif %}>{{ r }}</option>
+                {% endfor %}
+              </select>
+              {% else %}
+              <span class="filters__title">Курорт</span>
+              <p class="field__hint">Сначала выберите страну — покажем её курорты.</p>
+              {% endif %}
+            </div>
+
+            <fieldset class="filters__group">
+              <legend class="filters__title">Подборка</legend>
+              <div class="fchips">
+                <label class="fchip"><input type="radio" name="tag" value=""{% if not params.tag %} checked{% endif %}><span>Любая</span></label>
+                {% for t in tags %}
+                <label class="fchip" title="{{ t.rule }}"><input type="radio" name="tag" value="{{ t.slug }}"{% if params.tag == t.slug %} checked{% endif %}><span>{{ t.title }}</span></label>
+                {% endfor %}
+              </div>
+            </fieldset>
+
+            <fieldset class="filters__group">
+              <legend class="filters__title">Звёзды</legend>
+              <div class="fchips">
+                <label class="fchip"><input type="radio" name="stars" value=""{% if not stars_now %} checked{% endif %}><span>Любые</span></label>
+                {% for n in [3, 4, 5] %}
+                <label class="fchip"><input type="radio" name="stars" value="{{ n }}"{% if stars_now == n|string %} checked{% endif %}><span>{{ 'только 5' if n == 5 else 'от ' ~ n }}</span></label>
+                {% endfor %}
+              </div>
+            </fieldset>
+
+            <div class="filters__group">
+              <label class="filters__title" for="f-price">Цена тура до, ₽</label>
+              <input class="field" id="f-price" name="price_max" type="number" inputmode="numeric" min="0" step="1000" placeholder="без ограничения" value="{{ params.price_max or '' }}">
+              <p class="field__hint">Отели без цены в выгрузке под этот фильтр не попадают.</p>
+            </div>
+
+            <fieldset class="filters__group">
+              <legend class="filters__title">До моря</legend>
+              <div class="fchips">
+                <label class="fchip"><input type="radio" name="sea_max" value=""{% if not sea_now %} checked{% endif %}><span>Неважно</span></label>
+                {% for m in sea_steps %}
+                <label class="fchip"><input type="radio" name="sea_max" value="{{ m }}"{% if sea_now == m|string %} checked{% endif %}><span>до {{ m }} м</span></label>
+                {% endfor %}
+              </div>
+            </fieldset>
+          </div>
+
+          <div class="filters__foot">
+            <button class="btn btn--primary btn--wide" type="submit" data-count-btn aria-live="polite">{{ count_label }}</button>
+            {% if chips %}<a class="filters__reset" href="{{ reset_href }}" data-live rel="nofollow">Сбросить все</a>{% endif %}
+          </div>
+        </form>
+      </aside>
+
+      {# ── выдача ── #}
+      <section class="cat__results" aria-labelledby="cat-list-h">
+        <h2 class="sr-only" id="cat-list-h">Отели</h2>
+
+        {% if result['items'] %}
+        <div class="hgrid">
+          {% with tag_keep = filters|default({}) %}
+          {% for h in result['items'] %}{% include 'hotels/_card.html' %}{% endfor %}
+          {% endwith %}
+        </div>
+
+        {% if result.pages > 1 %}
+        <nav class="pager" aria-label="Страницы">
+          {% if result.page > 1 %}
+          <a class="pager__link" rel="prev" data-live data-top href="{{ url(drop=['page'], extra=('page=' ~ (result.page - 1)) if result.page > 2 else '') }}">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>&nbsp;Назад
+          </a>
+          {% else %}
+          <span class="pager__link" aria-disabled="true">Назад</span>
+          {% endif %}
+          <span class="pager__now" aria-current="page">Страница {{ result.page }} из {{ result.pages }}</span>
+          {% if result.page < result.pages %}
+          <a class="pager__link" rel="next" data-live data-top href="{{ url(drop=['page'], extra='page=' ~ (result.page + 1)) }}">
+            Вперёд&nbsp;<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
+          </a>
+          {% else %}
+          <span class="pager__link" aria-disabled="true">Вперёд</span>
+          {% endif %}
+        </nav>
+        {% endif %}
+
+        {% else %}
+        <div class="empty">
+          <h2 class="empty__title">По этому фильтру сейчас нет отелей</h2>
+          {% if chips %}
+          <p class="empty__text">Показываем только то, что есть в выгрузке туроператоров, и ничего не подставляем взамен. Снимите одно из условий:</p>
+          <div class="empty__hints">
+            {% for c in chips %}
+            <a class="btn btn--sm" href="{{ c.href }}" data-live rel="nofollow">Снять фильтр: {{ c.label }}</a>
+            {% endfor %}
+            {% if chips|length > 1 %}
+            <a class="btn btn--sm btn--primary" href="{{ reset_href }}" data-live rel="nofollow">Сбросить все</a>
+            {% endif %}
+          </div>
+          {% else %}
+          <p class="empty__text">Каталог сейчас пуст: выгрузка туроператоров не загружена. Оставьте заявку — подберём тур вручную.</p>
+          <div class="empty__hints"><a class="btn btn--sm btn--primary" href="/lead">Оставить заявку</a></div>
+          {% endif %}
+        </div>
+        {% endif %}
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/site.js" defer></script>
+{% endblock %}

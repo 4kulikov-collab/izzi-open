@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+.admin_pass
+.secret
+data/dataset.json
+data/platform.sqlite

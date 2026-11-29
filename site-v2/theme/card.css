@@ -1,0 +1,372 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   Карточка отеля. Дополняет theme/site.css и берёт оттуда токены
+   (--bg --ink --muted --line --accent --accent-dark --r, шкала --s-*).
+   Свои блоки: .hhead .htags .buy .route .rooms .pchart .geo .near .dock .lead.
+   Блоки .gal .acc .rev .alt .hcard .crumbs описаны в site.css — здесь только добавки.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ─── Крошки: тап-зона 44px ─────────────────────────────────────────── */
+.crumbs{padding-block:var(--s-1)}
+.crumbs>*{display:inline-flex;align-items:center;min-height:44px}
+.crumbs [aria-current="page"]{color:var(--ink)}
+
+/* ─── Шапка отеля ───────────────────────────────────────────────────── */
+.hhead{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s-3);padding-block:var(--s-2) var(--s-4)}
+.hhead__lead{min-width:0}
+.hhead__title{font-size:clamp(1.75rem,5.5vw,3rem);letter-spacing:-.02em;line-height:1.1}
+.hhead__stars{
+  display:inline-block;margin-left:.2em;vertical-align:.4em;
+  font-family:var(--font-text);font-size:.42em;letter-spacing:.14em;color:var(--star,#c98a1b);white-space:nowrap;
+}
+.hhead__where{margin-top:var(--s-2);font-size:1.0625rem;color:var(--muted)}
+.hhead__score{display:inline-flex;align-items:center;gap:10px;color:var(--muted);font-size:var(--fs-s);text-decoration:none}
+.hhead__score b{
+  display:grid;place-items:center;min-width:48px;height:36px;padding-inline:8px;border-radius:10px;
+  background:var(--accent);color:#fff;font-size:1.0625rem;font-weight:700;font-variant-numeric:tabular-nums;
+}
+a.hhead__score:hover span{color:var(--ink)}
+@media (min-width:900px){
+  .hhead{grid-template-columns:minmax(0,1fr) auto;align-items:end;column-gap:var(--s-6)}
+}
+
+/* ─── Теги (партиал _tags.html, общий с каталогом) ──────────────────── */
+.htags{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 var(--s-4);padding:0;list-style:none}
+.htag{
+  display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;
+  border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);
+  font-size:var(--fs-s);font-weight:600;text-decoration:none;white-space:nowrap;
+  transition:border-color .2s,color .2s;
+}
+a.htag:hover{border-color:var(--accent);color:var(--accent-dark)}
+.htag--on{padding-right:4px;border-color:var(--accent);background:var(--accent);color:#fff}
+.htag__x{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;color:#fff}
+.htag__x:hover{background:rgba(255,255,255,.2)}
+.htag__x:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.htags__note{font-size:var(--fs-s);color:var(--muted)}
+
+/* ─── Галерея ───────────────────────────────────────────────────────── */
+.gal{margin-bottom:var(--s-5)}
+/* дорожка слайдов: нативная прокрутка даёт свайп без скриптов */
+.gal__track{
+  position:absolute;inset:0;display:flex;
+  overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;
+  overscroll-behavior-x:contain;scrollbar-width:none;
+}
+.gal__track::-webkit-scrollbar{display:none}
+.gal__track:focus-visible{outline:2px solid var(--accent-dark);outline-offset:-4px}
+.gal__slide{position:relative;flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always;cursor:zoom-in}
+.gal__zoom{
+  position:absolute;right:12px;top:12px;display:grid;place-items:center;width:44px;height:44px;
+  border:0;border-radius:50%;background:rgba(255,255,255,.94);color:var(--ink);box-shadow:0 1px 3px rgba(20,24,26,.2);
+}
+.gal__zoom:hover{background:#fff}
+.gal__count{pointer-events:none}
+.gal__thumb,.gal__more{cursor:pointer}
+.gal__none svg{color:var(--line-strong,#cfc9bd)}
+@media (max-width:899.98px){
+  .gal__thumbs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}
+  .gal__thumb,.gal__more{min-width:0}
+  .gal__thumb--d,.gal__more--d{display:none}
+}
+@media (min-width:900px){
+  .gal__main{max-height:min(70vh,600px);width:100%}
+  .gal__more--m{display:none}
+  .gal__arrow--prev{left:var(--s-4)}
+  .gal__arrow--next{right:var(--s-4)}
+}
+/* лайтбокс на <dialog> */
+.gal__lb{
+  position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:var(--s-7) var(--s-2);
+  border:0;background:rgba(20,24,26,.96);color:#fff;overflow:hidden;
+}
+.gal__lb[open]{display:grid;place-items:center}
+.gal__lb::backdrop{background:rgba(20,24,26,.96)}
+.gal__lb-img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;border-radius:4px;min-height:0}
+.gal__lb-close{
+  position:absolute;right:12px;top:12px;display:grid;place-items:center;width:44px;height:44px;
+  border:0;border-radius:50%;background:rgba(255,255,255,.94);color:var(--ink);
+}
+.gal__lb .gal__count{left:50%;right:auto;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:translateX(-50%)}
+.gal__lb :focus-visible{outline-color:#fff}
+@media (min-width:900px){.gal__lb{padding:var(--s-7) var(--s-8)}}
+
+/* ─── Блок цены ─────────────────────────────────────────────────────── */
+.buy{padding-block:var(--s-2) var(--s-6);scroll-margin-top:calc(var(--hdr-h,64px) + 12px)}
+.buy__grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.buy__card,.buy__pane,.pchart{
+  min-width:0;padding:18px 16px;border:1px solid var(--line);border-radius:var(--r);background:#fff;
+}
+.buy__tag{
+  display:inline-block;margin-bottom:6px;color:var(--accent-dark);
+  font-size:.6875rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+}
+.buy__name{font-size:1.25rem;line-height:1.25;font-weight:700}
+.buy__sub{margin-top:2px;color:var(--muted);font-size:var(--fs-s)}
+.buy__cap{margin:14px 0 8px;color:var(--muted);font-size:.75rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.buy__cap--head{margin-top:0}
+
+/* переключатели: город, состав группы, ночи */
+.buy__pick{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:14px}
+.buy__sel{position:relative;display:block;min-width:0}
+.buy__sel>span{
+  position:absolute;left:13px;top:7px;color:var(--muted);font-size:.6875rem;line-height:1;pointer-events:none;
+}
+.buy__sel select{
+  width:100%;min-height:52px;padding:20px 34px 6px 12px;
+  border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);
+  font:inherit;font-size:.9375rem;font-weight:600;text-overflow:ellipsis;cursor:pointer;
+  appearance:none;-webkit-appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%235c6668' stroke-width='1.6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center;
+}
+.buy__sel select:hover{border-color:var(--accent)}
+.buy__sel select:focus-visible{outline:2px solid var(--accent-dark);outline-offset:2px}
+.buy__apply{justify-self:start}
+.js .buy__apply{display:none}
+.buy.is-busy .buy__card:first-child{opacity:.6;pointer-events:none}
+
+/* кнопки ближайших дат */
+.buy__dates{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none;scroll-snap-type:x proximity}
+.buy__dates::-webkit-scrollbar{display:none}
+.buy__date{
+  flex:0 0 auto;display:flex;flex-direction:column;gap:1px;min-height:44px;padding:7px 14px;
+  border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);
+  text-decoration:none;white-space:nowrap;scroll-snap-align:start;cursor:pointer;
+}
+.buy__date b{font-size:.875rem;font-weight:700}
+.buy__date i{font-style:normal;font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.buy__date:hover{border-color:var(--accent)}
+.buy__date.is-on{border-color:var(--accent);background:var(--accent);color:#fff}
+.buy__date.is-on i{color:rgba(255,255,255,.85)}
+.buy__hint{margin-top:4px;font-size:var(--fs-s)}
+.buy__hint a{color:var(--accent-dark)}
+
+/* цена и подпись */
+.buy__price{margin-top:14px;line-height:1}
+.buy__price b{font-size:2.125rem;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.buy__note{margin-top:6px;color:var(--muted);font-size:var(--fs-s)}
+
+.buy__ins{
+  display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:10px 12px;
+  border:1px solid var(--line);border-radius:12px;color:var(--muted);font-size:.8125rem;line-height:1.4;cursor:pointer;
+}
+.buy__ins input{flex:none;width:18px;height:18px;margin:1px 0 0;accent-color:var(--accent)}
+.buy__ins b{color:var(--ink);font-weight:600}
+.buy__ins:has(input:checked){border-color:var(--accent)}
+.buy__ins:has(input:focus-visible){outline:2px solid var(--accent-dark);outline-offset:2px}
+.buy__total{min-height:1.4em;margin-top:8px;color:var(--muted);font-size:var(--fs-s)}
+.buy__total b{color:var(--ink);font-size:1rem;font-variant-numeric:tabular-nums}
+
+.buy__pay{display:grid;gap:12px;margin-top:8px;padding-top:14px;border-top:1px dashed var(--line)}
+.buy__pay-note{color:var(--muted);font-size:.8125rem;line-height:1.45}
+.buy__pay-note b{color:var(--ink)}
+.buy__acts{display:flex;flex-wrap:wrap;gap:8px}
+.buy__cta{flex:1 1 200px}
+.buy__share{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;
+  border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);
+  font:inherit;font-size:var(--fs-s);font-weight:600;cursor:pointer;
+}
+.buy__share:hover{border-color:var(--accent);color:var(--accent-dark)}
+
+/* включено в цену */
+.buy__inc{margin:0;padding:0;list-style:none}
+.buy__inc li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.buy__inc li:last-child{border-bottom:0}
+.buy__inc i{
+  display:grid;place-items:center;width:20px;height:20px;margin-top:1px;border-radius:50%;
+  background:rgba(15,118,110,.12);color:var(--accent-dark);font-style:normal;font-size:.6875rem;font-weight:700;
+}
+.buy__inc b{display:block;font-size:.9375rem;font-weight:600}
+.buy__inc small{display:block;margin-top:1px;color:var(--muted);font-size:.8125rem}
+.buy__cheaper{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);color:var(--muted);font-size:.8125rem}
+.buy__cheaper a{color:var(--accent-dark);font-weight:600}
+.buy__cheaper b{color:var(--ink);white-space:nowrap}
+.buy__fine{margin-top:12px;color:var(--muted);font-size:.75rem}
+
+/* раскрытые панели */
+.buy__panes{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:16px}
+.buy__pane-h{margin-bottom:12px;font-size:1rem;font-weight:700}
+
+/* маршрут: точки на линии */
+.route{margin:0;padding:0 0 0 22px;list-style:none}
+.route li{position:relative;padding-bottom:16px}
+.route li:last-child{padding-bottom:0}
+.route li::before{content:"";position:absolute;left:-18px;top:6px;width:9px;height:9px;border-radius:50%;background:var(--accent)}
+.route li::after{content:"";position:absolute;left:-14px;top:18px;bottom:0;width:1px;background:var(--line)}
+.route li:last-child::after{display:none}
+.route b{display:block;font-size:.9375rem;font-weight:600}
+.route small{color:var(--muted);font-size:.8125rem}
+
+/* аккордеон «Номера и цены» на нативных <details> */
+.rooms{display:grid;gap:8px}
+.rooms__note{margin-bottom:10px;color:var(--muted);font-size:.8125rem}
+.rooms__row{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.rooms__head{display:flex;align-items:center;gap:10px;min-height:48px;padding:10px 12px;cursor:pointer;list-style:none}
+.rooms__head::-webkit-details-marker{display:none}
+.rooms__head:focus-visible{outline:2px solid var(--accent-dark);outline-offset:-2px}
+.rooms__name{flex:1 1 auto;min-width:0;font-size:.875rem;font-weight:600;line-height:1.25}
+.rooms__from{flex:none;color:var(--accent-dark);font-size:.8125rem;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rooms__head svg{flex:none;color:var(--muted);transition:transform .18s}
+.rooms__row[open] .rooms__head svg{transform:rotate(180deg)}
+.rooms__body{border-top:1px solid var(--line);background:var(--bg)}
+.rooms__meal{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 12px;
+  border:0;border-bottom:1px solid var(--line);background:none;color:var(--muted);
+  font:inherit;font-size:.8125rem;text-align:left;cursor:pointer;
+}
+.rooms__meal:last-child{border-bottom:0}
+.rooms__meal b{color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.rooms__meal:hover{background:rgba(15,118,110,.06)}
+.rooms__meal.is-on{background:rgba(15,118,110,.1);color:var(--ink)}
+.rooms__meal.is-on b{color:var(--accent-dark)}
+.rooms__meal:focus-visible{outline:2px solid var(--accent-dark);outline-offset:-2px}
+
+/* ─── Диаграмма цен по датам ────────────────────────────────────────── */
+.pchart{margin-top:16px;scroll-margin-top:calc(var(--hdr-h,64px) + 12px)}
+.pchart__head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-bottom:8px}
+.pchart__title{font-size:1rem;font-weight:700}
+.pchart__head span{color:var(--muted);font-size:.8125rem}
+/* на узком экране столбцы не сжимаются, а прокручиваются по горизонтали */
+.pchart__bars{display:flex;align-items:flex-end;gap:4px;overflow-x:auto;padding:22px 2px 4px;overscroll-behavior-x:contain;scrollbar-width:thin}
+.pchart__bar{
+  flex:1 0 22px;max-width:48px;display:flex;flex-direction:column;align-items:center;gap:3px;
+  color:var(--muted);text-decoration:none;cursor:pointer;border-radius:6px;
+}
+/* высота столбца: --h от 6 до 100, один шаг = 0.78px (на десктопе 1px) */
+.pchart__bar i{
+  position:relative;display:block;width:100%;height:calc(var(--h) * .78px);
+  border-radius:4px 4px 0 0;background:var(--accent);opacity:.32;transition:opacity .15s;
+}
+.pchart__bar b{font-size:.6875rem;font-weight:500;line-height:1;font-variant-numeric:tabular-nums}
+.pchart__bar small{height:.75rem;font-size:.625rem;line-height:1;white-space:nowrap}
+.pchart__bar:hover i{opacity:.6}
+.pchart__bar.is-on i{opacity:1;background:var(--accent-dark)}
+.pchart__bar.is-on b{color:var(--ink);font-weight:700}
+/* самый дешёвый помечен подписью, а не только цветом */
+.pchart__bar.is-best i{opacity:.75}
+.pchart__bar.is-best.is-on i{opacity:1}
+.pchart__bar.is-best i::before{
+  content:"мин";position:absolute;left:50%;top:-17px;transform:translateX(-50%);
+  color:var(--accent-dark);font-size:.625rem;font-weight:700;font-style:normal;letter-spacing:.04em;
+}
+.pchart__bar:focus-visible{outline:2px solid var(--accent-dark);outline-offset:2px}
+.pchart__foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;margin-top:10px;color:var(--muted);font-size:.8125rem}
+.pchart__foot b{color:var(--ink);font-variant-numeric:tabular-nums}
+
+@media (min-width:900px){
+  .buy__grid{grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr)}
+  .buy__panes{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .buy__card,.buy__pane,.pchart{padding:20px 22px}
+  .buy__pick{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .buy__apply{grid-column:1 / -1}
+  .buy__pay{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+  .buy__cta{flex:0 0 auto}
+  .buy__price b{font-size:2.5rem}
+  .pchart__bar i{height:calc(var(--h) * 1px)}
+}
+
+/* ─── Где отель ─────────────────────────────────────────────────────── */
+.geo{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.geo__map{
+  display:grid;place-items:center;align-content:center;gap:6px;min-height:180px;padding:20px;
+  border:1px dashed var(--line-strong,#cfc9bd);border-radius:var(--r);color:var(--muted);text-align:center;font-size:var(--fs-s);
+}
+.geo__map b{color:var(--ink)}
+.geo__map a{color:var(--accent-dark);font-weight:600}
+.geo__facts{margin:0;padding:0;list-style:none}
+.geo__facts li{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}
+.geo__facts li:last-child{border-bottom:0}
+.geo__facts span{color:var(--muted)}
+.geo__facts b{font-weight:600;text-align:right}
+@media (min-width:900px){.geo{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:var(--s-6);align-items:center}}
+
+/* ─── Что рядом ─────────────────────────────────────────────────────── */
+.near{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:0;padding:0;list-style:none}
+.near li{display:flex;gap:12px;align-items:center;padding:14px 16px;border:1px solid var(--line);border-radius:var(--r);background:#fff}
+.near svg{flex:none;color:var(--accent)}
+.near b{display:block;font-weight:600}
+.near span{color:var(--muted);font-size:var(--fs-s)}
+.near__note{max-width:64ch;margin-top:12px;color:var(--muted);font-size:var(--fs-s)}
+.near__note:first-child{margin-top:0}
+
+/* ─── Отзывы и гармошка «Об отеле» ──────────────────────────────────── */
+.rev__of{font-size:.4em;letter-spacing:0;color:var(--muted)}
+.rev__stale{display:inline-block;margin-top:var(--s-4)}
+.rev__quote p{max-width:60ch}
+.acc__head:focus-visible{outline-offset:-2px}
+.acc__body b{font-weight:600;color:var(--ink)}
+.acc__body .eyebrow{margin-top:var(--s-5)}
+.acc__quotes{display:grid;gap:var(--s-3)}
+.acc__quotes li{padding-left:var(--s-4);border-left:1px solid var(--line-strong,#cfc9bd)}
+
+/* ─── B2B-слой: отступы; видимость решает сервер и правило в site.css ── */
+.b2b-only{padding-block:0 var(--s-6)}
+.b2b-only .truth{max-width:560px}
+
+/* ─── Похожие отели ─────────────────────────────────────────────────── */
+.alt__strip{
+  display:flex;gap:var(--s-4);
+  margin-inline:calc(-1 * var(--pad));padding:var(--s-2) var(--pad) var(--s-3);
+  overflow-x:auto;overscroll-behavior-x:contain;
+  scroll-snap-type:x proximity;scroll-padding-inline:var(--pad);scrollbar-width:thin;
+}
+.alt__strip>.hcard{flex:0 0 min(72vw,264px);scroll-snap-align:start}
+.alt__strip .hcard__name{font-family:var(--font-head);font-size:1.1875rem}
+.alt__strip .hcard__price{font-size:1.375rem}
+@media (min-width:900px){
+  .alt__strip{gap:var(--s-5)}
+  .alt__strip>.hcard{flex-basis:calc((100% - 3 * var(--s-5)) / 4)}
+}
+
+/* ─── Липкая полоса на телефоне ─────────────────────────────────────── */
+.dock{
+  position:fixed;left:0;right:0;bottom:0;z-index:40;
+  padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));
+  border-top:1px solid var(--line);background:var(--bg);box-shadow:0 -4px 16px rgba(20,24,26,.08);
+  transition:transform .25s,visibility 0s linear 0s;
+}
+/* уезжает, пока на экране сам блок цены: две кнопки заявки рядом не нужны */
+.dock.is-off{transform:translateY(110%);visibility:hidden;transition:transform .25s,visibility 0s linear .25s}
+.dock__in{display:flex;align-items:center;gap:12px}
+.dock__info{flex:1 1 auto;min-width:0;display:grid}
+.dock__info b{font-size:1.125rem;font-weight:800;font-variant-numeric:tabular-nums}
+.dock__info span{color:var(--muted);font-size:.75rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dock__cta{flex:none}
+@media (max-width:899.98px){
+  body:has(.dock){padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+}
+@media (min-width:900px){.dock{display:none}}
+
+/* ─── Окно заявки ───────────────────────────────────────────────────── */
+.lead{
+  width:min(100% - 24px,440px);max-height:calc(100dvh - 24px);padding:0;
+  border:0;border-radius:var(--r);background:#fff;color:var(--ink);overflow:auto;
+  box-shadow:0 20px 60px rgba(20,24,26,.3);
+}
+.lead::backdrop{background:rgba(20,24,26,.55)}
+.lead__form,.lead__done{position:relative;display:grid;gap:12px;padding:22px 20px 20px}
+.lead__form[hidden],.lead__done[hidden]{display:none}
+.lead__title{padding-right:44px;font-size:1.375rem;line-height:1.2}
+.lead__ctx{display:grid;gap:2px;padding:10px 12px;border-radius:10px;background:var(--bg);font-size:var(--fs-s)}
+.lead__ctx span{color:var(--muted)}
+.lead__close{
+  position:absolute;right:8px;top:8px;display:grid;place-items:center;width:44px;height:44px;
+  border:0;border-radius:50%;background:none;color:var(--muted);cursor:pointer;
+}
+.lead__close:hover{background:var(--bg);color:var(--ink)}
+.lead__msg{padding:10px 12px;border-radius:10px;background:#fdecea;color:#8a1c12;font-size:var(--fs-s)}
+.lead__fine{color:var(--muted);font-size:.75rem}
+.lead .check{padding-block:0}
+/* без скриптов окно — обычная форма в потоке страницы */
+html:not(.js) .lead{display:block;position:static;width:auto;max-width:480px;max-height:none;margin:0 auto var(--s-6);border:1px solid var(--line);box-shadow:none}
+html:not(.js) .lead__close{display:none}
+
+/* ─── Движение и печать ─────────────────────────────────────────────── */
+@media (prefers-reduced-motion:reduce){
+  .gal__track{scroll-behavior:auto}
+  .dock,.pchart__bar i,.rooms__head svg{transition:none}
+}
+@media print{
+  .gal__arrow,.gal__zoom,.gal__thumbs,.gal__lb,.dock,.lead,.buy__pick,.buy__acts{display:none}
+}

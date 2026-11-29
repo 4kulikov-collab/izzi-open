@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}Страница не найдена — {{ site_name }}{% endblock %}
+{% block meta %}<meta name='robots' content='noindex'>{% endblock %}
+{% block main %}
+<section class='sec wrap'>
+<div class='empty'>
+<h1>Такой страницы нет</h1>
+<p>Попробуйте <a href='/hotels'>каталог отелей</a> или вернитесь <a href='/'>на главную</a>.</p>
+</div>
+</section>
+{% endblock %}

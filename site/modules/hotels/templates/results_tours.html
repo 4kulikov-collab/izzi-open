@@ -1,0 +1,71 @@
+{% from 'hotels/_card.html' import hotel_card %}
+{% if result %}
+<div class='results__bar'>
+<div class='results__count'>Найдено: <strong>{{ result.total }}</strong></div>
+<form class='sort' method='get' action='/search'>
+<input type='hidden' name='tab' value='tours'>
+{% for k, v in keep.items() %}{% if k != 'sort' %}<input type='hidden' name='{{ k }}' value='{{ v }}'>{% endif %}{% endfor %}
+<label>Сортировка:</label>
+<select class='field--select' name='sort' onchange='this.form.submit()'>
+<option value='price'{% if params.sort not in ('rating', 'stars') %} selected{% endif %}>по цене</option>
+<option value='rating'{% if params.sort == 'rating' %} selected{% endif %}>по рейтингу</option>
+<option value='stars'{% if params.sort == 'stars' %} selected{% endif %}>по звёздам</option>
+</select>
+</form>
+</div>
+
+<div class='search-layout'>
+<aside class='filters'>
+<form method='get' action='/search'>
+<input type='hidden' name='tab' value='tours'>
+{% for k, v in keep.items() %}{% if k not in ('country', 'region', 'stars', 'price_max', 'sort', 'page') %}<input type='hidden' name='{{ k }}' value='{{ v }}'>{% endif %}{% endfor %}
+<div class='fgroup'>
+<label>Страна</label>
+<select class='field--select' name='country' onchange='this.form.submit()'>
+<option value=''>Все</option>
+{% for c in facets.keys() %}
+<option{% if c == params.country %} selected{% endif %}>{{ c }}</option>
+{% endfor %}
+</select>
+</div>
+{% if params.country and facets[params.country] %}
+<div class='fgroup'>
+<label>Регион</label>
+<select class='field--select' name='region' onchange='this.form.submit()'>
+<option value=''>Все</option>
+{% for r in facets[params.country] %}
+<option{% if r == params.region %} selected{% endif %}>{{ r }}</option>
+{% endfor %}
+</select>
+</div>
+{% endif %}
+<div class='fgroup'>
+<label>Звёзды от</label>
+<input class='field' name='stars' type='number' min='0' max='5' value='{{ params.stars or "" }}'>
+</div>
+<div class='fgroup'>
+<label>Цена до, ₽</label>
+<input class='field' name='price_max' type='number' step='1000' value='{{ params.price_max or "" }}'>
+</div>
+<button class='btn btn--sm'>Применить</button>
+</form>
+</aside>
+
+<div class='search-layout__main'>
+{% if result['items'] %}
+<div class='cards'>
+{% for h in result['items'] %}{{ hotel_card(h) }}{% endfor %}
+</div>
+{% if result.pages > 1 %}
+<nav class='pager'>
+{% if result.page > 1 %}<a class='btn btn--ghost' href='/search?{% for k, v in keep.items() %}{{ k }}={{ v }}&{% endfor %}page={{ result.page - 1 }}'>‹ Предыдущая</a>{% endif %}
+<span>Страница {{ result.page }} из {{ result.pages }}</span>
+{% if result.page < result.pages %}<a class='btn btn--ghost' href='/search?{% for k, v in keep.items() %}{{ k }}={{ v }}&{% endfor %}page={{ result.page + 1 }}'>Следующая ›</a>{% endif %}
+</nav>
+{% endif %}
+{% else %}
+<div class='empty'><p>Ничего не найдено. Попробуйте изменить фильтры или назвать направление иначе.</p></div>
+{% endif %}
+</div>
+</div>
+{% endif %}

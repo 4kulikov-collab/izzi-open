@@ -1,0 +1,83 @@
+/* Кабинеты туриста и сотрудника, страницы услуг. Всё внутри .cab, чтобы не задеть остальную тему.
+   Цвета заданы переменными: вайт-лейбл может переопределить их в своей теме. */
+.cab {
+  --cab-line: #dfe3e8;
+  --cab-soft: #f5f7f9;
+  --cab-dim: #5b6672;
+  --cab-ok: #1a7f4b;
+  --cab-warn: #9a6400;
+  --cab-bad: #b42318;
+  --cab-info: #1f5fbf;
+}
+.cab h1 { margin: 0 0 12px; }
+.cab h2 { margin: 28px 0 12px; }
+.cab-lead { font-size: 1.1em; max-width: 60ch; }
+.cab-dim { color: var(--cab-dim); font-size: .9em; }
+.cab-text { white-space: pre-line; overflow-wrap: anywhere; margin: 0; }
+.cab-empty { padding: 24px; border: 1px dashed var(--cab-line); border-radius: 12px; color: var(--cab-dim); }
+.cab-ok { border-color: var(--cab-ok); color: var(--cab-ok); }
+.cab-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+.cab-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Личная ссылка */
+.cab-link { margin: 20px 0; padding: 16px; border: 1px solid var(--cab-line); border-radius: 12px; background: var(--cab-soft); }
+.cab-link__h { margin: 0 0 8px; font-size: 1.1em; }
+.cab-link__row { display: flex; flex-wrap: wrap; gap: 8px; }
+.cab-link__row .field__input { flex: 1 1 260px; min-width: 0; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .9em; }
+
+/* Карточка заявки туриста */
+.cab-card { margin: 20px 0; padding: 20px; border: 1px solid var(--cab-line); border-radius: 12px; }
+.cab-card:target, .cab-table tr:target { outline: 2px solid var(--cab-info); outline-offset: 2px; }
+.cab-card__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.cab-card__h { margin: 0; font-size: 1.2em; }
+.cab-card__sub { margin: 20px 0 8px; font-size: 1em; }
+.cab-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 16px 0; }
+.cab-facts dt { color: var(--cab-dim); font-size: .85em; }
+.cab-facts dd { margin: 2px 0 0; }
+
+/* Статусы: цвет дублируется текстом, по одному цвету статус не определяется */
+.cab-st { display: inline-block; padding: 4px 10px; border-radius: 999px; border: 1px solid currentColor; font-size: .85em; font-weight: 600; white-space: nowrap; }
+.cab-st--new { color: var(--cab-info); }
+.cab-st--work { color: var(--cab-warn); }
+.cab-st--confirmed { color: var(--cab-ok); }
+.cab-st--cancelled { color: var(--cab-bad); }
+.cab-st--done { color: var(--cab-dim); }
+
+/* Переписка */
+.cab-msgs { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 8px; }
+.cab-msg { padding: 10px 12px; border-radius: 10px; background: var(--cab-soft); border-left: 3px solid var(--cab-line); }
+.cab-msg--reply { border-left-color: var(--cab-ok); }
+.cab-msg--note { border-left-color: var(--cab-warn); background: #fff8e6; }
+.cab-msg__meta { display: block; color: var(--cab-dim); font-size: .8em; margin-bottom: 2px; }
+
+/* Формы */
+.cab-form { display: grid; gap: 12px; margin-top: 16px; max-width: 720px; }
+.cab-form--box { padding: 20px; border: 1px solid var(--cab-line); border-radius: 12px; }
+.cab-form--box h2 { margin-top: 0; }
+.cab-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.cab-new { margin: 28px 0; padding: 16px; border: 1px solid var(--cab-line); border-radius: 12px; }
+.cab-new summary { cursor: pointer; font-weight: 600; }
+.cab-check { display: flex; gap: 6px; align-items: flex-start; font-size: .9em; }
+.cab-count { color: var(--cab-dim); font-size: .8em; text-align: right; }
+.cab-others ul { display: flex; flex-wrap: wrap; gap: 8px 20px; list-style: none; padding: 0; }
+
+/* Кабинет сотрудника */
+.cab-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+.cab-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 12px 0 20px; border-bottom: 1px solid var(--cab-line); }
+.cab-tabs__a { padding: 10px 14px; text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.cab-tabs__a.is-on { border-bottom-color: currentColor; font-weight: 600; }
+.cab-filter { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin: 12px 0 16px; }
+.cab-filter .field { flex: 1 1 150px; min-width: 0; }
+.cab-scroll { overflow-x: auto; border: 1px solid var(--cab-line); border-radius: 12px; }
+.cab-table { width: 100%; border-collapse: collapse; font-size: .92em; }
+.cab-table th, .cab-table td { padding: 10px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--cab-line); }
+.cab-table thead th { background: var(--cab-soft); font-size: .85em; white-space: nowrap; }
+.cab-table tbody tr:last-child td { border-bottom: 0; }
+.cab-break { overflow-wrap: anywhere; max-width: 320px; }
+.cab-num { width: 7em; }
+.cab-leadform { display: grid; gap: 8px; min-width: 220px; }
+
+@media (max-width: 640px) {
+  .cab-card { padding: 16px; }
+  .cab-link__row .btn, .cab-actions .btn { flex: 1 1 100%; }
+}

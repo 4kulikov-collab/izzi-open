@@ -1,0 +1,29 @@
+<section class='sec wrap lead' id='lead'>
+<div class='lead__box'>
+<div class='lead__l'>
+<h2 class='lead__h'>Не нашли что искали?</h2>
+<p class='lead__p'>Оставьте заявку — подберём вариант вручную: по датам, бюджету и составу компании. Ответим в рабочее время, без звонков «просто узнать, как дела».</p>
+<ul class='lead__list'>
+<li>Цену называем до оплаты, а не «уточним позже»</li>
+<li>Показываем, что входит в стоимость и за что доплата</li>
+<li>Условия отмены — до брони, текстом</li>
+</ul>
+</div>
+<form class='lead__f' method='post' action='/lead'>
+<input type='hidden' name='page' value='{{ request.url.path }}{% if request.url.query %}?{{ request.url.query }}{% endif %}'>
+<div class='lead__row'>
+<label class='lead__label'>Как к вам обращаться
+<input class='field' name='name' required maxlength='80' autocomplete='name' placeholder='Имя'></label>
+<label class='lead__label'>Телефон или мессенджер
+<input class='field' name='phone' required maxlength='60' autocomplete='tel' inputmode='tel' placeholder='+7 …'></label>
+</div>
+<label class='lead__label'>Что нужно
+<textarea class='field lead__ta' name='comment' rows='3' maxlength='1000' placeholder='Даты, город вылета, сколько человек, есть ли дети'></textarea></label>
+<label class='lead__check'>
+<input type='checkbox' name='agree' value='1' required>
+<span>Согласен на обработку данных: используем их только для ответа по заявке, третьим лицам не передаём</span>
+</label>
+<button class='btn lead__btn'>Отправить заявку</button>
+</form>
+</div>
+</section>

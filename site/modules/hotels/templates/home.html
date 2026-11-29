@@ -1,0 +1,35 @@
+{% from 'hotels/_card.html' import hotel_card %}
+<section class='sec wrap'>
+<div class='sec__head'>
+<div>
+<h2>Направления</h2>
+<p>Цены — из текущей выгрузки туроператоров на даты, которые в ней есть. Это живые предложения, а не рекламное «от»: что видите, то и стоит на этих датах.</p>
+</div>
+<a class='link-more' href='/hotels'>Все отели →</a>
+</div>
+<div class='dirs'>
+{% for c in data.countries %}
+<a class='dir' href='/hotels?country={{ c.name|urlencode }}'>
+{% if c.photo %}<img src='{{ c.photo }}' alt='{{ c.name }}' loading='lazy'>{% endif %}
+<div class='dir__body'>
+<b>{{ c.name }}</b>
+<span>{{ c.count }} отелей{% if c.region_line %} · {{ c.region_line }}{% endif %}</span>
+<span>{% if c.price_from %}от <b>{{ c.price_from|rub }}</b>{% else %}цена по запросу{% endif %}</span>
+</div>
+</a>
+{% endfor %}
+</div>
+</section>
+
+<section class='sec wrap'>
+<div class='sec__head'>
+<div>
+<h2>Отели, которые хвалят гости</h2>
+<p>Подборка по рейтингу и числу отзывов — по одному лучшему из каждого направления. Цена и питание — из той же выгрузки, что и в поиске.</p>
+</div>
+<a class='link-more' href='/hotels?sort=rating'>Весь список →</a>
+</div>
+<div class='cards'>
+{% for h in data.top %}{{ hotel_card(h) }}{% endfor %}
+</div>
+</section>

@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% from 'hotels/_card.html' import hotel_card %}
+{% block title %}{{ result.total|default(0) }} отелей{% if params.country %} — {{ params.country }}{% endif %} — {{ site_name }}{% endblock %}
+{% block meta %}
+{% if noindex %}<meta name="robots" content="noindex,follow">{% endif %}
+<meta name="description" content="Поиск среди {{ result.total }} предложений{% if params.country %} в стране {{ params.country }}{% endif %}. Цена тура, страховка и сроки показаны сразу.">
+{% endblock %}
+{% block main %}
+<section class="sec wrap">
+<nav class="crumbs"><a href="/">Главная</a> <span>/</span> <a href="/hotels">Отели</a>{% if params.country %} <span>/</span> <a href="/hotels?country={{ params.country|urlencode }}">{{ params.country }}</a>{% endif %}</nav>
+<h1 class="page-h">Отели и туры{% if params.country %} — {{ params.country }}{% endif %}</h1>
+<p class="page-sub">Цены из выгрузки туроператоров на даты, которые в ней есть. Что входит в стоимость — на карточке отеля, штрафы и сроки оплаты — до брони.</p>
+
+<div class="results__bar">
+<div class="results__count">Найдено: <strong>{{ result.total }}</strong></div>
+<form class="sort" method="get">
+{% for k,v in keep.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+<label for="sort-sel">Сортировка:</label>
+<select class="field--select" id="sort-sel" name="sort" onchange="this.form.submit()">
+<option value="price"{% if params.sort=='price' %} selected{% endif %}>по цене</option>
+<option value="rating"{% if params.sort=='rating' %} selected{% endif %}>по рейтингу</option>
+<option value="stars"{% if params.sort=='stars' %} selected{% endif %}>по звёздам</option>
+</select>
+</form>
+</div>
+
+<div class="cat">
+<aside class="filters">
+<form method="get">
+<div class="fgroup">
+<label for="f-country">Страна</label>
+<select class="field--select" id="f-country" name="country" onchange="this.form.submit()">
+<option value="">Все</option>
+{% for c in facets.keys() %}
+<option{% if c==params.country %} selected{% endif %}>{{ c }}</option>
+{% endfor %}
+</select>
+</div>
+{% if params.country and facets[params.country] %}
+<div class="fgroup">
+<label for="f-region">Регион</label>
+<select class="field--select" id="f-region" name="region" onchange="this.form.submit()">
+<option value="">Все</option>
+{% for r in facets[params.country] %}
+<option{% if r==params.region %} selected{% endif %}>{{ r }}</option>
+{% endfor %}
+</select>
+<input type="hidden" name="country" value="{{ params.country }}">
+</div>
+{% endif %}
+<div class="fgroup">
+<label for="f-stars">Звёзды от</label>
+<input class="field" id="f-stars" name="stars" type="number" min="0" max="5" placeholder="любое" value="{{ params.stars or '' }}">
+</div>
+<div class="fgroup">
+<label for="f-price">Цена до, ₽</label>
+<input class="field" id="f-price" name="price_max" type="number" step="1000" placeholder="без ограничения" value="{{ params.price_max or '' }}">
+</div>
+<button class="btn btn--sm">Применить</button>
+{% if params %}<a class="filters__reset" href="/hotels">Сбросить</a>{% endif %}
+</form>
+</aside>
+
+<div>
+{% if result['items'] %}
+<div class="cards">
+{% for h in result['items'] %}{{ hotel_card(h) }}{% endfor %}
+</div>
+{% if result.pages > 1 %}
+<nav class="pager">
+{% if result.page > 1 %}<a class="btn btn--ghost" href="{{ base_path }}?{% for k,v in keep.items() %}{{ k }}={{ v }}&{% endfor %}page={{ result.page - 1 }}">‹ Предыдущая</a>{% endif %}
+<span>Страница {{ result.page }} из {{ result.pages }}</span>
+{% if result.page < result.pages %}<a class="btn btn--ghost" href="{{ base_path }}?{% for k,v in keep.items() %}{{ k }}={{ v }}&{% endfor %}page={{ result.page + 1 }}">Следующая ›</a>{% endif %}
+</nav>
+{% endif %}
+{% else %}
+<div class="empty">
+<p>Ничего не найдено. Попробуйте изменить фильтры.</p>
+<a class="btn btn--ghost" href="/hotels">Сбросить фильтры</a>
+</div>
+{% endif %}
+</div>
+</div>
+</section>
+{% endblock %}

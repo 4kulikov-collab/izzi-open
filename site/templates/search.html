@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}Поиск: туры, отели, ЖД, круизы — {{ site_name }}{% endblock %}
+{% block meta %}
+<meta name='robots' content='noindex,follow'>
+<meta name='description' content='Один поиск по всем типам путешествий: туры с перелётом, отели, ЖД, круизы, авиа, экскурсии и трансферы.'>
+{% endblock %}
+{% block main %}
+<section class='sec wrap search-page'>
+<div class='search-page__head'>
+<h1 class='search-page__h'>Куда поедем?</h1>
+<p class='search-page__sub'>Выберите тип путешествия — выдача, условия оплаты и правила возврата у каждого свои</p>
+</div>
+
+<div class='tabs' role='tablist' aria-label='Тип продукта'>
+{% for t in tabs %}
+<a class='tab{% if t.key == tab.key %} is-on{% endif %}' role='tab' aria-selected='{{ "true" if t.key == tab.key else "false" }}' href='/search?tab={{ t.key }}'>
+<span class='tab__ico'>{{ t.icon }}</span>
+<span class='tab__t'>{{ t.title }}</span>
+{% if t.status != 'live' %}<span class='tab__soon'>скоро</span>{% endif %}
+</a>
+{% endfor %}
+</div>
+
+{% if tab %}
+{% if tab.status == 'live' %}
+<form class='search search--page' method='get' action='/search'>
+<input type='hidden' name='tab' value='{{ tab.key }}'>
+<div class='search__row'>
+<input class='field' name='q' placeholder='Отель или направление' autocomplete='off' value='{{ params.q or "" }}'>
+<input class='field' name='city' placeholder='Город вылета' value='{{ params.city or config.TENANT['city'] }}'>
+<input class='field' name='date_from' type='date' value='{{ params.date_from or "" }}'>
+<input class='field field--num' name='nights' type='number' min='1' max='21' value='{{ params.nights or 7 }}' title='Ночей'>
+<input class='field field--num' name='pax' value='{{ params.pax or "2a" }}' title='Состав: 2a+1k = 2 взрослых + 1 ребёнок'>
+<button class='btn'>Найти</button>
+</div>
+</form>
+{% if tab.template %}{% include tab.template %}{% endif %}
+{% else %}
+{% include 'soon.html' %}
+{% endif %}
+{% endif %}
+</section>
+{% endblock %}
